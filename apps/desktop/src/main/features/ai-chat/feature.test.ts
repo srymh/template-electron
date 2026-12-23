@@ -356,7 +356,7 @@ describe('createAiChatFeature', () => {
     return tool
   }
 
-  it('既存の4ツールを名前の重複なく、同じ承認設定と実行環境で構成する', async () => {
+  it('汎用とアプリ固有のツールを名前の重複なく、同じ承認設定と実行環境で構成する', async () => {
     // Arrange
     const { context } = setup()
 
@@ -371,10 +371,10 @@ describe('createAiChatFeature', () => {
         executesOnServer: tool.execute !== undefined,
       })),
     ).toEqual([
-      { name: 'switch_theme_dark', needsApproval: false, executesOnServer: true },
-      { name: 'switch_theme_light', needsApproval: false, executesOnServer: true },
       { name: 'clock', needsApproval: false, executesOnServer: false },
       { name: 'webSearch', needsApproval: true, executesOnServer: true },
+      { name: 'switch_theme_dark', needsApproval: false, executesOnServer: true },
+      { name: 'switch_theme_light', needsApproval: false, executesOnServer: true },
     ])
     expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length)
   })

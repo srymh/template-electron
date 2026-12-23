@@ -3,7 +3,7 @@ import type { AiChatContext } from '@your-app-name/api/ai-chat'
 
 import type { DesktopFeatureFactory } from '../../app/feature'
 import { getAiChatSystemPrompts } from './system-prompts'
-import { createAiChatTools } from './tools'
+import { createAiChatTools, getAppToolModules } from './tools'
 
 /**
  * window ごとにセッションを持つチャット機能を生成する。
@@ -11,6 +11,7 @@ import { createAiChatTools } from './tools'
  * @returns チャットのツール構成と window ごとの context を生成する機能
  */
 export const createAiChatFeature: DesktopFeatureFactory<AiChatContext> = ({ appRuntime }) => {
+  const systemPrompts = getAiChatSystemPrompts(getAppToolModules().map(({ group }) => group))
   const getOllamaApiKey = async () => {
     try {
       return await appRuntime.secretStorage.retrieveSecret('OLLAMA_API_KEY')
@@ -32,7 +33,7 @@ export const createAiChatFeature: DesktopFeatureFactory<AiChatContext> = ({ appR
           session = nextSession
         },
         createTools: () => createAiChatTools({ getOllamaApiKey }),
-        getSystemPrompts: getAiChatSystemPrompts,
+        getSystemPrompts: () => systemPrompts,
       }
     },
   }
