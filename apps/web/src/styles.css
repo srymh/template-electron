@@ -1,5 +1,8 @@
+/* ui-sdk のレイヤーを最初に宣言し、アプリのスタイルを優先させる。 */
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss' source(none);
 @import '@repo/ui/globals.css';
+@import '@repo/ui-next/styles.css';
 
 /* アプリの実装と入口 HTML だけを探索する。共有 UI は取り込み先で登録する。 */
 @source './**/*.{ts,tsx}';
