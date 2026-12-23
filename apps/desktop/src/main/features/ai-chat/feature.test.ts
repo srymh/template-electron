@@ -389,6 +389,7 @@ describe('createAiChatFeature', () => {
     if (!tool) {
       throw new Error(`ツールがありません: ${name}`)
     }
+
     return tool
   }
 

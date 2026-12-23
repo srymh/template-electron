@@ -31,6 +31,7 @@ export function parseInput(column: TableColumn, value: string): CellValue {
   if (isNumeric(column.dataType)) {
     return value.trim() === '' ? null : Number(value)
   }
+
   return value === '' && !column.notNull ? null : value
 }
 

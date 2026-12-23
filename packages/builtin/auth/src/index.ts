@@ -259,6 +259,7 @@ export function login(db: Database, username: string, password: string): AuthSta
       if (!createdUser) {
         throw new Error('failed to create user')
       }
+
       userId = createdUser.id
     } else {
       if (existing.disabled_at) {

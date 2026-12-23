@@ -77,6 +77,7 @@ export class AppRuntime implements IAppRuntime {
     if (this.isDisposing) {
       return false
     }
+
     this.isDisposing = true
 
     // 破棄処理の実行

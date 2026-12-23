@@ -220,6 +220,7 @@ describe('一覧の検索・絞り込み', () => {
           key: 'Escape',
         })
       }
+
       const result = readAfterClear()
       cleanup()
       return result
@@ -1032,6 +1033,7 @@ describe('列の並べ替え', () => {
         if (this instanceof HTMLTableCellElement && this.dataset.columnId !== undefined) {
           return new DOMRect(this.cellIndex * 100, 0, 100, 30)
         }
+
         return getRect.call(this)
       })
       return () => vi.restoreAllMocks()

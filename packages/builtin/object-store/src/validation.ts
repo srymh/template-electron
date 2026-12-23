@@ -16,6 +16,7 @@ export function validateKey(key: string): string {
       'Object keyは制御文字と不正なサロゲートを含まない1〜1024 UTF-8バイトの文字列で指定してください。',
     )
   }
+
   if (
     key.includes('\\') ||
     key.split('/').some((segment) => segment === '' || segment === '.' || segment === '..')
@@ -24,6 +25,7 @@ export function validateKey(key: string): string {
       'Object keyにはバックスラッシュ、空のセグメント、単独の「.」「..」セグメントを指定できません。',
     )
   }
+
   return key
 }
 
@@ -33,6 +35,7 @@ export function validateListRange(range: ObjectListRange): ObjectListRange {
   if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) {
     throw new RangeError('取得範囲はoffsetを0以上、limitを1以上の整数で指定してください。')
   }
+
   return { offset, limit }
 }
 
@@ -45,6 +48,7 @@ export function validateRevision(revision: string): string {
   ) {
     throw new TypeError('revisionには保存結果の不透明な更新tokenを指定してください。')
   }
+
   return revision
 }
 
@@ -57,13 +61,17 @@ export function cloneJson(value: unknown, ancestors = new Set<object>()): JsonVa
     (typeof value === 'number' && Number.isFinite(value))
   )
     return typeof value === 'number' && value === 0 ? 0 : value
+
   if (typeof value !== 'object' || ancestors.has(value))
     throw new TypeError('attributesは循環参照のないJSON値で指定してください。')
+
   const prototype = Object.getPrototypeOf(value)
   if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null)
     throw new TypeError('attributesはJSON値で指定してください。')
+
   if (Object.getOwnPropertySymbols(value).length > 0)
     throw new TypeError('attributesにSymbolは保存できません。')
+
   ancestors.add(value)
   const result: JsonValue = Array.isArray(value)
     ? Array.from(value, (child) => cloneJson(child, ancestors))
@@ -79,6 +87,7 @@ export function cloneJson(value: unknown, ancestors = new Set<object>()): JsonVa
 export function normalizeMetadata(input: ObjectMetadataInput = {}): ObjectMetadata {
   if (input === null || typeof input !== 'object' || Array.isArray(input))
     throw new TypeError('metadataはオブジェクトで指定してください。')
+
   let mediaType = input.mediaType ?? null
   if (mediaType !== null) {
     if (typeof mediaType !== 'string') throw new TypeError('mediaTypeが不正です。')
@@ -86,6 +95,7 @@ export function normalizeMetadata(input: ObjectMetadataInput = {}): ObjectMetada
     if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mediaType))
       throw new TypeError('mediaTypeはtype/subtype形式で指定してください。')
   }
+
   const fileName = input.fileName ?? null
   if (
     fileName !== null &&
@@ -95,6 +105,7 @@ export function normalizeMetadata(input: ObjectMetadataInput = {}): ObjectMetada
       fileName.includes('\0'))
   )
     throw new TypeError('fileNameが不正です。')
+
   return {
     mediaType,
     fileName,
@@ -110,6 +121,7 @@ export function validateIndexInput(record: CreateObjectIndexInput): CreateObject
     record.byteSize < 0
   )
     throw new TypeError('Object indexの内容参照が不正です。')
+
   return {
     key: validateKey(record.key),
     sha256: record.sha256,

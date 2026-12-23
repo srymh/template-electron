@@ -171,6 +171,7 @@ it.each(['sorting', 'columnFilters', 'globalFilter', 'grouping'] as const)(
       if (condition === 'sorting') result.current.setSorting([{ id: 'name', desc: true }])
       if (condition === 'columnFilters')
         result.current.setColumnFilters([{ id: 'name', value: '項目' }])
+
       if (condition === 'globalFilter') result.current.setGlobalFilter('項目')
       if (condition === 'grouping') result.current.setGrouping(['kind'])
       result.current.getRowModel()

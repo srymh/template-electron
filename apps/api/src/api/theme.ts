@@ -47,6 +47,7 @@ const createSetTheme = <TKey>(
         const shouldUseDarkColors = nativeTheme.shouldUseDarkColors
         symbolColor = shouldUseDarkColors ? '#FFFFFF' : '#000000'
       }
+
       setTitleBarOverlay({ symbolColor })
       nativeTheme.themeSource = theme
     }

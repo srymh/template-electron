@@ -79,6 +79,7 @@ export function ChatSessionProvider(props: ChatSessionProviderProps) {
       chat.stop()
       return
     }
+
     if (isNotAvailable || chat.resuming || chat.interrupts.length > 0) return
     await draft.sendDraft(chat.sendMessage)
   }
@@ -108,5 +109,6 @@ export function useChatSession() {
   if (!ctx) {
     throw new Error('useChatSession must be used within <ChatSessionProvider />')
   }
+
   return ctx
 }

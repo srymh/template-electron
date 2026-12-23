@@ -23,6 +23,7 @@ export function initializeStorageDemoSchema(database: Database): void {
   if (version === storageDemoSchemaVersion) {
     return
   }
+
   if (version !== 0) {
     throw new Error(`未対応のデモ用 DB の schema version です: ${version}`)
   }

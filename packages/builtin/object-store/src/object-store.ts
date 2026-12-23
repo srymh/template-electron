@@ -59,6 +59,7 @@ export function createObjectStore(options: { cas: Cas; index: ObjectIndex }): Ob
     } catch (error) {
       if (!(await cas.exists(record.sha256)))
         throw new ObjectStoreError('missing-content', key, { cause: error })
+
       throw error
     }
   }
@@ -82,6 +83,7 @@ export function createObjectStore(options: { cas: Cas; index: ObjectIndex }): Ob
       for await (const chunk of content) {
         if (offset + chunk.byteLength > result.byteLength)
           throw new ObjectStoreError('corrupt-content', key)
+
         result.set(chunk, offset)
         offset += chunk.byteLength
       }
@@ -116,6 +118,7 @@ export function createObjectStore(options: { cas: Cas; index: ObjectIndex }): Ob
       const result = await index.rename(key, newKey, expectedRevision)
       if (result.status === 'renamed' || result.status === 'unchanged')
         return describe(result.record)
+
       throw new ObjectStoreError(result.status, result.status === 'key-conflict' ? newKey : key)
     },
     // 本体回収は提供しない。別キーと外部参照を保持したままキーだけを削除する。

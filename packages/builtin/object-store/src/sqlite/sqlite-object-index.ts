@@ -30,6 +30,7 @@ function initialize(database: Database): void {
     throw new Error(
       `object store indexにはUTF-8のSQLite DBを使用してください: ${encoding ?? '不明'}`,
     )
+
   const table = database.get(
     `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'object_store_schema'`,
   )
@@ -40,10 +41,12 @@ function initialize(database: Database): void {
     if (version !== 1) throw new Error(`未対応のobject store schemaです: ${version ?? '不明'}`)
     return
   }
+
   if (
     database.get(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'object_store_entry'`)
   )
     throw new Error('version管理のないobject store indexは使用できません。')
+
   // 呼び出し側のtransaction内でも利用できるよう、schema作成をsavepointでまとめる。
   runInSavepoint(database, () => {
     database.exec(`
@@ -86,6 +89,7 @@ export function createSqliteObjectIndex(database: Database): ObjectIndex {
             ? { status: 'matched', record: current }
             : { status: 'conflict' }
         }
+
         const revision = nextRevision(database)
         const row = database.get(
           `INSERT INTO object_store_entry (key, sha256, byte_size, metadata_json, revision)
@@ -142,6 +146,7 @@ export function createSqliteObjectIndex(database: Database): ObjectIndex {
         )
       )
         return null
+
       return write(database, () => {
         const revision = nextRevision(database)
         const row = database.get(
@@ -164,6 +169,7 @@ export function createSqliteObjectIndex(database: Database): ObjectIndex {
         if (key === newKey) return { status: 'unchanged', record: current }
         if (database.get('SELECT 1 FROM object_store_entry WHERE key = ?', [newKey]))
           return { status: 'key-conflict' }
+
         // writer lockの内側で参照だけを変更し、採番も同じsavepointへ含める。
         const updated = database.get(
           `UPDATE object_store_entry SET key = ?, revision = CAST(? AS INTEGER)
@@ -210,6 +216,7 @@ function nextRevision(database: Database): string {
 function parseRow(value: unknown): ObjectIndexRecord {
   if (value === null || typeof value !== 'object')
     throw new TypeError('Object indexの行が不正です。')
+
   const row = value as Record<string, unknown>
   if (
     typeof row.key !== 'string' ||
@@ -219,9 +226,11 @@ function parseRow(value: unknown): ObjectIndexRecord {
     typeof row.revision !== 'string'
   )
     throw new TypeError('Object indexの列が不正です。')
+
   const metadata: unknown = JSON.parse(row.metadataJson)
   if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata))
     throw new TypeError('Object metadataが不正です。')
+
   // JSONから読んだ値のcastはこの境界に限定し、直後に各フィールドを検証する。
   return validateIndexRecord({
     key: row.key,

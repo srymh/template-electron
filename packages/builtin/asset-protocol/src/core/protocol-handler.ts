@@ -48,6 +48,7 @@ export async function handleAppAssetProtocol(
       if (!Number.isSafeInteger(byteSize) || byteSize < 0) {
         throw new Error(`Invalid asset byte size: ${byteSize}`)
       }
+
       contentType = normalizeMediaType(resolved.mediaType)
       read = (offset, length) => resolved.read({ offset, length })
     } else {
@@ -124,9 +125,11 @@ function createIterableBody(
           if (emitted !== expectedLength) {
             throw new Error('Asset stream ended before the declared byte size')
           }
+
           controller.close()
           return
         }
+
         if (!(value instanceof Uint8Array)) throw new Error('Asset stream returned invalid data')
         if (value.byteLength > expectedLength - emitted) {
           throw new Error('Asset stream exceeded the declared byte size')
@@ -233,6 +236,7 @@ function parseByteRange(
   ) {
     return 'unsatisfiable'
   }
+
   return { start, end: Math.min(requestedEnd, byteSize - 1) }
 }
 
@@ -241,6 +245,7 @@ function normalizeMediaType(mediaType: string): string {
   if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(normalized)) {
     throw new Error(`Invalid asset media type: ${mediaType}`)
   }
+
   return normalized
 }
 

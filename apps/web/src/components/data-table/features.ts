@@ -253,5 +253,6 @@ export function getTableMeta(table: { options: { meta?: { dataTable: DataTableMe
   if (!meta) {
     throw new Error('共通テーブル部品は useDataTable で作ったテーブルの中で使う')
   }
+
   return meta
 }

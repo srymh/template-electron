@@ -16,6 +16,7 @@ export function createMemoryObjectIndex(): ObjectIndex {
   const nextRevision = () => {
     if (revision === 9223372036854775807n)
       throw new RangeError('Object indexのrevisionを使い切りました。')
+
     revision += 1n
     return revision.toString()
   }
@@ -30,6 +31,7 @@ export function createMemoryObjectIndex(): ObjectIndex {
         return matchesIndexRecord(existing, validated)
           ? { status: 'matched', record: validateIndexRecord(existing) }
           : { status: 'conflict' }
+
       const record = { ...validated, revision: nextRevision() }
       records.set(record.key, record)
       return { status: 'created', record: validateIndexRecord(record) }

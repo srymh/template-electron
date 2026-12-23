@@ -95,6 +95,7 @@ export class AppAssetRootRegistry {
             : (relativePath) => ({ filePath: resolvePathInsideRoot(basePath, relativePath) }),
       }
     }
+
     this.roots.set(root.id, root)
     return root
   }

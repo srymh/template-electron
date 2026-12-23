@@ -74,6 +74,7 @@ async function drag(finish) {
     })
     await sleep(200)
   }
+
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseReleased',
     x: p.to,

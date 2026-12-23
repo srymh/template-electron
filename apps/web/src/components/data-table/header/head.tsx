@@ -85,6 +85,7 @@ export function createHead<TMeta extends object>(contexts: DataTableContexts<TMe
                     />
                   )
                 }
+
                 const region = getColumnRegion(header)
                 return (
                   <Fragment key={header.id}>

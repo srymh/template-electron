@@ -134,6 +134,7 @@ export function useDataTableInstance<TData extends RowData, TMeta extends object
       columns: capabilities.columnVisibility ? columnVisibilityState.columns : {},
     })
   }
+
   const columnVisibility = {
     // 無効にした直後の描画は上の setState で作り直されるが、その描画でも useAppTable は
     // テーブルへ options を書き込むため、破棄前の状態を渡さないよう能力でも判定する

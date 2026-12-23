@@ -100,6 +100,7 @@ export function createStorageDemoService({
             `1つのテーブルに追加できる行は${rowLimit}行までです。不要な行を削除してください。`,
           )
         }
+
         return tableEditor.createRow(input)
       },
       updateRow: async (input) => tableEditor.updateRow(input),

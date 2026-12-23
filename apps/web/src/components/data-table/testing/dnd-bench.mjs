@@ -105,6 +105,7 @@ try {
         await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
         await cdp.send('Profiler.start')
       }
+
       await cdp.send('Input.dispatchMouseEvent', {
         type: 'mouseReleased',
         x: p.to,
@@ -121,6 +122,7 @@ try {
         const { profile } = await cdp.send('Profiler.stop')
         fs.writeFileSync(profileFile, JSON.stringify(profile))
       }
+
       await sleep(1000)
       const r = await cdp.evaluate(
         `(() => { const s = window.__dnd; s.observer.disconnect(); const names = [...document.querySelector('thead tr').cells].map((th) => th.querySelector('button[aria-label$="の列を並べ替える"]')?.getAttribute('aria-label')?.replace('の列を並べ替える', '') ?? '-'); return { expected: s.expected, reflectedMs: s.reflectedAt - s.start, listenerDelayMs: s.listenerAt - s.start, firstFrameMs: s.firstFrameAt - s.start, lastMutationMs: s.lastMutation - s.start, mutations: s.mutations, headers: names, nameIndexAfter: ${nameIndexExpr} } })()`,

@@ -277,6 +277,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       if (operation === 'button') fireEvent.click(stopButton)
       else if (operation === 'form') fireEvent.submit(container.querySelector('form')!)
       else fireEvent.keyDown(container.querySelector('form')!, { key: 'Enter', ctrlKey: true })
+
       await waitFor(() =>
         expect(screen.getByLabelText('送信状態').textContent).toContain(':ready:'),
       )

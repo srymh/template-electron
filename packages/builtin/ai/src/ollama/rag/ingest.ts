@@ -347,6 +347,7 @@ async function createHandlersWithNodeSqlite(
     if (!insertStmt) {
       throw new Error('Database not initialized. Call initialize() first.')
     }
+
     insertStmt.run(documentId, docName, sourceChunkIndex, subIndex, content, embeddingJson)
   }
 

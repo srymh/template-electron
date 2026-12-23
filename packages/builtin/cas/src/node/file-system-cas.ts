@@ -55,6 +55,7 @@ export function createFileSystemCas(root: string): FileSystemCas {
     ) {
       throw new Error(`CAS objectが保存root外を参照しています: ${sha256}`)
     }
+
     const stats = await fs.stat(fileRealPath)
     if (!stats.isFile()) throw new Error(`CAS objectがファイルではありません: ${sha256}`)
     assertCasReadRange(range, stats.size)
@@ -79,10 +80,12 @@ export function createFileSystemCas(root: string): FileSystemCas {
         if (!(chunk instanceof Uint8Array)) {
           throw new Error('CAS object streamから不正な値を読み込みました。')
         }
+
         byteSize += chunk.byteLength
         if (!Number.isSafeInteger(byteSize)) {
           throw new Error('CAS objectのbyte sizeが安全に表現できる範囲を超えました。')
         }
+
         hash.update(chunk)
       }
     } catch (error) {
@@ -113,12 +116,14 @@ export function createFileSystemCas(root: string): FileSystemCas {
         if (!(chunk instanceof Uint8Array)) {
           throw new Error('CAS streamはUint8Arrayの反復として指定してください。')
         }
+
         if (chunk.byteLength === 0) continue
 
         byteSize += chunk.byteLength
         if (!Number.isSafeInteger(byteSize)) {
           throw new Error('CAS objectのbyte sizeが安全に表現できる範囲を超えました。')
         }
+
         hash.update(chunk)
         await writeAll(handle, chunk)
       }

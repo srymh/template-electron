@@ -19,8 +19,10 @@ function toInputValue(value: unknown): SQLInputValue {
     typeof value === 'bigint'
   )
     return value
+
   if (ArrayBuffer.isView(value))
     return new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+
   throw new TypeError('Unsupported SQLite parameter')
 }
 

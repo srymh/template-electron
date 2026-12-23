@@ -119,6 +119,7 @@ export function usePinnedRowOffsets<TData extends RowData, TMeta extends object>
         }
         pinnedRowRefCallbacks.current.set(rowId, refCallback)
       }
+
       return refCallback
     },
     [replaceObservedNode],
@@ -137,6 +138,7 @@ export function usePinnedRowOffsets<TData extends RowData, TMeta extends object>
     if (tableHeadNode.current) {
       resizeObserver.observe(tableHeadNode.current)
     }
+
     for (const node of pinnedRowNodes.current.values()) {
       resizeObserver.observe(node)
     }

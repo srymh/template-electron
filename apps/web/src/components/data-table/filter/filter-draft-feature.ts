@@ -254,6 +254,7 @@ export const filterDraftFeature: TableFeature = {
           if (isValidDraft(draft, draftTable.atoms.globalFilter.get())) {
             draftTable.setGlobalFilter(toFilterValue(draft.value))
           }
+
           updateDrafts(draftTable, withoutGlobalDraft)
         },
       },
@@ -297,6 +298,7 @@ export const filterDraftFeature: TableFeature = {
           if (isValidDraft(draft, column.getFilterValue())) {
             column.setFilterValue(toFilterValue(draft.value))
           }
+
           updateDrafts(column.table, (drafts) => withoutColumnDraft(drafts, column.id))
         },
       },

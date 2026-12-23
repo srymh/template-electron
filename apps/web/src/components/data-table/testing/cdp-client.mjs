@@ -55,6 +55,7 @@ function openSocket(url) {
       const detail = result.exceptionDetails.exception?.description ?? result.exceptionDetails.text
       throw new Error(`page evaluate failed: ${detail}`)
     }
+
     return result.result.value
   }
   return new Promise((resolve, reject) => {

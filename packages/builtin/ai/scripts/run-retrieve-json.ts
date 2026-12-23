@@ -22,6 +22,7 @@ async function main() {
       if (!filter?.documentIds && !filter?.docNames) {
         return rows
       }
+
       return rows.filter((item) => {
         return (
           filter.documentIds?.includes(item.documentId) || filter.docNames?.includes(item.docName)

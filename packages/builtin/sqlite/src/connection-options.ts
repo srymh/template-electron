@@ -19,20 +19,24 @@ export function configureConnection(database: Database, options: ConnectionOptio
       expected: Number(options.foreignKeys),
     })
   }
+
   if (options.journalMode !== undefined) {
     if (!['delete', 'truncate', 'persist', 'memory', 'wal', 'off'].includes(options.journalMode))
       throw new TypeError('Invalid journalMode')
+
     settings.push({
       name: 'journal_mode',
       value: options.journalMode,
       expected: options.journalMode,
     })
   }
+
   if (options.synchronous !== undefined) {
     const level = ['off', 'normal', 'full', 'extra'].indexOf(options.synchronous)
     if (level < 0) throw new TypeError('Invalid synchronous')
     settings.push({ name: 'synchronous', value: level, expected: level })
   }
+
   if (options.busyTimeoutMs !== undefined) {
     if (
       !Number.isInteger(options.busyTimeoutMs) ||
@@ -40,6 +44,7 @@ export function configureConnection(database: Database, options: ConnectionOptio
       options.busyTimeoutMs > 2_147_483_647
     )
       throw new RangeError('busyTimeoutMs must be an integer between 0 and 2147483647')
+
     settings.unshift({
       name: 'busy_timeout',
       value: options.busyTimeoutMs,

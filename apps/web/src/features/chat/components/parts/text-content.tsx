@@ -61,6 +61,7 @@ function MarkdownContentView({ content }: { content: string }) {
                 {children}
               </code>
             )
+
           return (
             <code className="rounded bg-black/5 px-1 py-0.5 font-mono text-[0.9em]" {...props}>
               {children}
