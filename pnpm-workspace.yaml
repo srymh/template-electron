@@ -15,6 +15,10 @@ catalog:
   zod: ^4.6.7
 
 minimumReleaseAge: 10080
+# ui-sdk は公開が新しいベータ版のため、例外として公開直後の版も入れられるようにする。
+minimumReleaseAgeExclude:
+  - '@ui-sdk/core'
+  - '@ui-sdk/react'
 
 allowBuilds:
   electron-winstaller: true

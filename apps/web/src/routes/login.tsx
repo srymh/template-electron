@@ -1,6 +1,6 @@
-import * as React from 'react'
-
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+
+import { LoginForm } from '@/features/auth/components/login-form'
 
 type LoginSearch = {
   redirect?: string
@@ -23,73 +23,14 @@ function LoginRouteComponent() {
   const { redirect: redirectTo } = Route.useSearch()
   const router = useRouter()
 
-  const [username, setUsername] = React.useState('demo')
-  const [password, setPassword] = React.useState('')
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-
   return (
     <div className="grid h-full min-h-[calc(100vh-var(--header-height,0px))] place-items-center p-6">
-      <form
-        className="bg-background w-full max-w-sm space-y-4 rounded-lg border p-6"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setIsLoading(true)
-          setError(null)
-
-          try {
-            await auth.login(username, password)
-            router.history.push(redirectTo)
-          } catch {
-            setError('ログインに失敗しました')
-          } finally {
-            setIsLoading(false)
-          }
+      <LoginForm
+        onLogin={async (username, password) => {
+          await auth.login(username, password)
+          router.history.push(redirectTo)
         }}
-      >
-        <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Login</h1>
-          <p className="text-muted-foreground text-sm">
-            オフライン認証: 初回はユーザー作成、その後はパスワード検証（SQLite / Main管理）
-          </p>
-        </div>
-
-        {error ? <div className="text-destructive text-sm">{error}</div> : null}
-
-        <div className="space-y-2">
-          <label className="block text-sm font-medium" htmlFor="username">
-            Username
-          </label>
-          <input
-            id="username"
-            className="bg-background w-full rounded border px-3 py-2 text-sm"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label className="block text-sm font-medium" htmlFor="password">
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            className="bg-background w-full rounded border px-3 py-2 text-sm"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="bg-primary text-primary-foreground w-full rounded px-3 py-2 text-sm font-medium disabled:opacity-50"
-        >
-          {isLoading ? 'Signing in...' : 'Sign In'}
-        </button>
-      </form>
+      />
     </div>
   )
 }

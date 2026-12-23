@@ -35,3 +35,16 @@ Before editing files for a substantial task:
 - 列のドラッグは dnd-kit の `dragmove` の位置・`actions`・`feedback: 'none'` の動きに依存する。dnd-kit を更新したら `testing/` の DnD スクリプトで確かめ直す。
 - `@tanstack/react-pacer` は 1.0 前のため、使う場所を `filter/use-draft-commit.ts` に限る。
 - `<colgroup>` は使わない（列幅は見出しのセルにだけ書き、列幅の変更で本文を描き直さない）。
+
+## UI
+
+- `packages/ui` は編集しない。部品の追加・修正・整形もしない。
+- 新しい UI は ui-sdk で作り、見た目を付けた汎用の部品は `@repo/ui-next` に置く。`@repo/ui` の部品は新しい UI で使わない。
+- `@repo/ui-next` は `@repo/ui` に依存させない。配色は `apps/web` が読み込む `@repo/ui/globals.css` を当面共用し、`cn` は `cn` パッケージ（`cn@0.5.2`）を直接使う。
+- 既存の画面は少しずつ `@repo/ui-next` へ移す。使われなくなったら、配色の CSS を `@repo/ui-next` に写して `@repo/ui` を削除し、`@repo/ui-next` を `@repo/ui` に改名する。
+
+### ui-sdk
+
+- ui-sdk を使う前に、`ui-sdk` スキル（`.agents/skills/ui-sdk/SKILL.md`）に従い、`node_modules/@ui-sdk/react/docs/llms.txt` を読む。`node_modules` は ui-sdk を依存に持つパッケージ（`packages/ui-next`・`apps/web`）のもの。
+- 新しい ui-sdk コンポーネントを作るときは、上記に加えて `node_modules/@ui-sdk/react/docs/core.md` を見出しで探して該当する項目だけを読み、同じディレクトリの `rendering.md` も読む。
+- `@ui-sdk/core` と `@ui-sdk/react` はベータ版のため、`pnpm-workspace.yaml` の `minimumReleaseAgeExclude` で例外としている。版は両方を同じ値に固定し、上げるときは一緒に上げる。
