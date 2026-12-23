@@ -8,6 +8,7 @@ export type ThemeApi = Api['theme']
 export type WebApi = Api['web']
 export type SecretApi = Api['secret']
 export type TodoApi = Api['todo']
+export type McpServerApi = Api['mcpServer']
 export type StorageDemoApi = Api['storageDemo']
 
 type BrowserWindowWithApi = Window & {
@@ -61,6 +62,19 @@ const api: Api = (() => {
     },
   }
 
+  // 画面の枠から常に購読・参照するので、購読だけは失敗させない
+  const mcpServer = new Proxy({} as McpServerApi, {
+    get: (_, name) =>
+      name === 'on'
+        ? {
+            statusChanged: () => () => {},
+            approvalRequested: () => () => {},
+            approvalSettled: () => () => {},
+            autoApproved: () => () => {},
+          }
+        : () => Promise.reject(new Error("[api] 'mcpServer' は Electron 環境でのみ利用可能です。")),
+  })
+
   // Mock implementation for non-Electron environments
   return {
     aiChat: notAvailable('aiChat') as AiChatApi,
@@ -86,9 +100,10 @@ const api: Api = (() => {
     web: notAvailable('web') as WebApi,
     secret: notAvailable('secret') as SecretApi,
     todo: notAvailable('todo') as TodoApi,
+    mcpServer,
     storageDemo: notAvailable('storageDemo') as StorageDemoApi,
   }
 })()
 
 // export default api
-export const { aiChat, auth, fs, theme, web, secret, todo, storageDemo } = api
+export const { aiChat, auth, fs, theme, web, secret, todo, mcpServer, storageDemo } = api

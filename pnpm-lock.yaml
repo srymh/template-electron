@@ -298,6 +298,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@modelcontextprotocol/server':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@repo/ai':
         specifier: workspace:*
         version: link:../../packages/builtin/ai

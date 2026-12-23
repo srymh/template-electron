@@ -23,7 +23,7 @@ const electronHost = vi.hoisted(() => ({
   getPath: vi.fn<(name: string) => string>(),
 }))
 vi.mock('electron', () => ({
-  app: { isPackaged: false, getPath: electronHost.getPath },
+  app: { isPackaged: false, getPath: electronHost.getPath, getVersion: () => '0.0.0-test' },
   safeStorage: {
     encryptString: (value: string) => Buffer.from(value),
     decryptString: (encrypted: Buffer) => encrypted.toString(),

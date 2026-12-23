@@ -66,6 +66,21 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
       secret: {
         setSecret: useChannelAsInvoke('secret.setSecret'),
       },
+      mcpServer: {
+        getStatus: useChannelAsInvoke('mcpServer.getStatus'),
+        setEnabled: useChannelAsInvoke('mcpServer.setEnabled'),
+        regenerateToken: useChannelAsInvoke('mcpServer.regenerateToken'),
+        setTokenLifetime: useChannelAsInvoke('mcpServer.setTokenLifetime'),
+        respondApproval: useChannelAsInvoke('mcpServer.respondApproval'),
+        startAutoApprove: useChannelAsInvoke('mcpServer.startAutoApprove'),
+        stopAutoApprove: useChannelAsInvoke('mcpServer.stopAutoApprove'),
+        on: {
+          statusChanged: useChannelAsEvent('mcpServer.on.statusChanged'),
+          approvalRequested: useChannelAsEvent('mcpServer.on.approvalRequested'),
+          approvalSettled: useChannelAsEvent('mcpServer.on.approvalSettled'),
+          autoApproved: useChannelAsEvent('mcpServer.on.autoApproved'),
+        },
+      },
       todo: {
         list: useChannelAsInvoke('todo.list'),
         get: useChannelAsInvoke('todo.get'),

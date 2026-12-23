@@ -85,7 +85,8 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
     mounted.current = true
     return () => {
       mounted.current = false
-      attempt.current?.abort()
+      if (!attempt.current) return
+      attempt.current.abort()
       void aiChat.cancelChatGpt().catch(() => {})
     }
   }, [])

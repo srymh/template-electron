@@ -9,8 +9,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@ui-sdk/react/alert-dialog'
+import { cn } from 'cn'
 
 import { buttonClass } from './button'
+import { dialogBackdropClass, dialogContentClass } from './dialog-class'
 
 /**
  * 確認してから実行する操作。取り消せない操作では `danger` にし、説明でもそう伝える。
@@ -59,8 +61,8 @@ export function ConfirmDialog({
       >
         {trigger}
       </AlertDialogTrigger>
-      <AlertDialogBackdrop className="fixed inset-0 bg-black/80 transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs" />
-      <AlertDialogContent className="bg-popover text-popover-foreground ring-foreground/10 fixed inset-0 m-auto grid h-fit w-full max-w-xs gap-3 rounded-xl p-4 not-italic ring-1 transition-[opacity,scale] duration-100 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:max-w-sm">
+      <AlertDialogBackdrop className={dialogBackdropClass} />
+      <AlertDialogContent className={cn(dialogContentClass, 'max-w-xs not-italic sm:max-w-sm')}>
         <div className="grid gap-1">
           <AlertDialogTitle className="font-heading text-sm font-medium">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-muted-foreground text-xs/relaxed wrap-anywhere">

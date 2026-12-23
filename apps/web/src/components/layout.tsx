@@ -11,6 +11,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { AppSidebar } from '@/components/app-sidebar'
 import { useAuth } from '@/features/auth/api/auth'
 import { ChatHost } from '@/features/chat/components/chat-host'
+import { McpApprovalHost, McpAutoApproveStatus } from '@/features/mcp-server'
 
 import { Breadcrumbs } from './breadcrumbs'
 
@@ -43,16 +44,20 @@ function AuthenticatedChatBoundary({ children }: { children: React.ReactNode }) 
   return (
     <ChatHost username={isAuthenticated ? user?.username || 'あなた' : undefined}>
       {children}
+      <McpApprovalHost />
     </ChatHost>
   )
 }
 
 function SiteHeader() {
   const { isMobile } = useSidebar()
+  const {
+    auth: { isAuthenticated },
+  } = useAuth()
 
   return (
     <header className="flex h-[calc(var(--header-height)+1px)] shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(var(--header-height)+1px)]">
-      <div className="flex w-full items-center gap-2 pr-(--title-bar-overlay-width) pl-4">
+      <div className="flex w-full items-center gap-2 pr-[max(1rem,var(--title-bar-overlay-width))] pl-4">
         <SidebarTrigger
           className={cn({
             'group-has-data-[collapsible=icon]/sidebar-wrapper:ml-[max(0px,calc(var(--traffic-light-width)-48px))]':
@@ -65,6 +70,7 @@ function SiteHeader() {
           data-custom-title-bar
           className="flex h-(--header-height) min-w-0 flex-1 items-center justify-center"
         ></div>
+        {isAuthenticated && <McpAutoApproveStatus />}
       </div>
     </header>
   )

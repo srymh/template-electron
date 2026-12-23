@@ -27,6 +27,7 @@ import { secret } from '@your-app-name/api/renderer'
 import { ThemeSwitcher as ModeSwitcher } from '@/components/theme-switcher'
 import { useSelectChatModel } from '@/features/chat/components/chat-context'
 import { ChatGptSettings } from '@/features/chat/components/chatgpt-settings'
+import { McpServerSettings } from '@/features/mcp-server'
 
 export const Route = createFileRoute('/(app)/settings')({
   loader: () => ({ crumb: 'Settings' }),
@@ -152,6 +153,8 @@ function RouteComponent() {
             </div>
           </CardContent>
         </Card>
+
+        <McpServerSettings />
 
         <ChatGptSettings onConnected={() => selectChatModel('chatgpt/gpt-6-luna')} />
 

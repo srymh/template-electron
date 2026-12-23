@@ -15,7 +15,10 @@ import { ApiContextRegistry } from '../ipc/context-registry'
 import { AppRuntime } from './app-runtime'
 import { createApiFeature } from './create-api-feature'
 
-vi.mock('electron', () => ({ nativeTheme: { themeSource: 'system' } }))
+vi.mock('electron', () => ({
+  app: { getVersion: () => '0.0.0-test' },
+  nativeTheme: { themeSource: 'system' },
+}))
 
 const chatSession = {} as AiChatSession
 

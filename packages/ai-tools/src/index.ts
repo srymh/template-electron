@@ -23,3 +23,13 @@ export const approvalToolDefinitions = [
   updateTodoToolDef,
   setTodoCompletedToolDef,
 ] as const
+
+/**
+ * 外の AI（MCP）の書き込みを自動承認している間、承認を省けるツール。
+ * 取り消せない操作や、既存の内容を失う操作は加えない。
+ */
+export const autoApprovableToolNames: ReadonlySet<string> = new Set([
+  createTodoToolDef.name,
+  updateTodoToolDef.name,
+  setTodoCompletedToolDef.name,
+])

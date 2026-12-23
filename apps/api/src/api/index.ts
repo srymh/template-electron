@@ -3,6 +3,7 @@ import type { DeepMerge } from '@repo/deep-merge'
 import type { AiChatApi, AI_CHAT_API_KEY } from './ai-chat'
 import type { AuthApi, AUTH_API_KEY } from './auth'
 import type { FileSystemApi, FileSystemRendererApi, FS_API_KEY } from './fs'
+import type { McpServerApi, MCP_SERVER_API_KEY } from './mcp-server'
 import type { SecretApi, SECRET_API_KEY } from './secret'
 import type { StorageDemoApi, STORAGE_DEMO_API_KEY } from './storage-demo'
 import type { ThemeApi, THEME_API_KEY } from './theme'
@@ -17,6 +18,7 @@ export type ElectronMainApi = {
   [AUTH_API_KEY]: AuthApi
   [SECRET_API_KEY]: SecretApi
   [TODO_API_KEY]: TodoApi
+  [MCP_SERVER_API_KEY]: McpServerApi
   [STORAGE_DEMO_API_KEY]: StorageDemoApi
 }
 
