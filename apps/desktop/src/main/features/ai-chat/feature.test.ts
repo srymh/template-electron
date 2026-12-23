@@ -302,7 +302,7 @@ describe('getAiChatApi に注入したツール構成', () => {
         },
       },
     ],
-  ])('%s を error イベントとセッション完了へ接続する', async (_label, overrides) => {
+  ])('%s を error イベントとして通知する', async (_label, overrides) => {
     // Arrange
     const context = createFakeContext(overrides)
     const api = getAiChatApi(() => context)
@@ -312,12 +312,11 @@ describe('getAiChatApi に注入したツール構成', () => {
     // Act
     await api.chat('window')(createRequest())
 
-    // Assert: 購読を解除するとセッションが消えるため、解除前に完了を確認する
+    // Assert
     await vi.waitFor(() => {
       expect(responses).toEqual([{ type: 'error', id: 'request', error: '構成に失敗しました' }])
     })
     expect(fakes.chatStream).not.toHaveBeenCalled()
-    expect(context.getAiChatSession()?.phase).toBe('completed')
     dispose()
   })
 })
@@ -466,6 +465,26 @@ describe('createAiChatFeature', () => {
       // Assert
       expect(new Set(windowA.responses.map(({ id }) => id))).toEqual(new Set(['request-a']))
       expect(new Set(windowB.responses.map(({ id }) => id))).toEqual(new Set(['request-b']))
+    })
+
+    it('同じ window の複数の会話を並行して生成し、片方が先に終わっても応答を失わない', async () => {
+      // Arrange
+      const { api } = setupWindows()
+      const { responses, dispose } = subscribe(api, 'a')
+      const typesOf = (id: string) => responses.filter((r) => r.id === id).map((r) => r.type)
+
+      // Act: 2 つを並行して動かし、終わった後に 3 つ目を続ける
+      await Promise.all(
+        ['first', 'second'].map((id) => api.chat('a')(createRequest(userMessages, id))),
+      )
+      await api.chat('a')(createRequest(userMessages, 'third'))
+      await vi.waitFor(() => expect(typesOf('third').at(-1)).toBe('done'))
+      dispose()
+
+      // Assert
+      expect(typesOf('first')).toEqual(typesOf('third'))
+      expect(typesOf('second')).toEqual(typesOf('third'))
+      expect(typesOf('third').length).toBeGreaterThan(1)
     })
 
     it('実行後に購読しても応答を受け取り、他の window のセッションは作らない', async () => {

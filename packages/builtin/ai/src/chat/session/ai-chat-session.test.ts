@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  attachAiChatListener,
-  clearAiChatSession,
-  createAiChatSession,
-  markAiChatSessionCompleted,
-  markAiChatSessionRunning,
-  prepareAiChatSessionForChat,
-} from './ai-chat-session'
+import { clearAiChatSession, createAiChatSession, ensureAiChatSession } from './ai-chat-session'
 import type { AiChatSession, AiChatSessionStore } from './ai-chat-session'
 
 function createSessionStore(): AiChatSessionStore {
@@ -22,80 +15,45 @@ function createSessionStore(): AiChatSessionStore {
 }
 
 describe('aiChatSession', () => {
-  it('reuses a listener-prepared session when chat starts later', async () => {
+  it('要求と購読が同じセッションを使い、購読前の応答も受け取れる', async () => {
+    // Arrange
     const store = createSessionStore()
 
-    const listenerSession = attachAiChatListener(store)
-    const chatSession = prepareAiChatSessionForChat(store)
-
-    expect(chatSession).toBe(listenerSession)
-
-    markAiChatSessionRunning(chatSession)
+    // Act
+    const chatSession = ensureAiChatSession(store)
     chatSession.queue.push({ type: 'done', id: 'chat-1' })
-    markAiChatSessionCompleted(chatSession)
-    chatSession.queue.close()
+    const listenerSession = ensureAiChatSession(store)
 
-    await expect(listenerSession.queue.shift()).resolves.toEqual({ type: 'done', id: 'chat-1' })
-    await expect(listenerSession.queue.shift()).resolves.toBeUndefined()
-  })
-
-  it('lets a listener attach after chat has already produced results', async () => {
-    const store = createSessionStore()
-
-    const chatSession = prepareAiChatSessionForChat(store)
-    markAiChatSessionRunning(chatSession)
-    chatSession.queue.push({ type: 'done', id: 'chat-2' })
-    markAiChatSessionCompleted(chatSession)
-    chatSession.queue.close()
-
-    const listenerSession = attachAiChatListener(store)
-
+    // Assert
     expect(listenerSession).toBe(chatSession)
-    await expect(listenerSession.queue.shift()).resolves.toEqual({ type: 'done', id: 'chat-2' })
-    await expect(listenerSession.queue.shift()).resolves.toBeUndefined()
+    await expect(listenerSession.queue.shift()).resolves.toEqual({ type: 'done', id: 'chat-1' })
   })
 
-  it('replaces a completed session when no listener remains attached', () => {
+  it('消去すると配送を終え、次は新しいセッションを作る', async () => {
+    // Arrange
     const store = createSessionStore()
+    const first = ensureAiChatSession(store)
 
-    const first = prepareAiChatSessionForChat(store)
-    markAiChatSessionRunning(first)
-    markAiChatSessionCompleted(first)
-    first.queue.close()
+    // Act
+    clearAiChatSession(store, first)
+    const second = ensureAiChatSession(store)
 
-    const second = prepareAiChatSessionForChat(store)
-
+    // Assert
+    await expect(first.queue.shift()).resolves.toBeUndefined()
     expect(second).not.toBe(first)
-    expect(store.getSession()).toBe(second)
   })
 
-  it('blocks a new chat while a completed session is still attached to a listener', () => {
+  it('古いセッションの消去で、今のセッションを外さない', () => {
+    // Arrange
     const store = createSessionStore()
-
-    const session = attachAiChatListener(store)
-    const sameSession = prepareAiChatSessionForChat(store)
-
-    markAiChatSessionRunning(sameSession)
-    markAiChatSessionCompleted(sameSession)
-    sameSession.queue.close()
-
-    expect(session).toBe(sameSession)
-    expect(() => prepareAiChatSessionForChat(store)).toThrow(
-      'A chat session is already in progress.',
-    )
-  })
-
-  it('clears only the current session reference', () => {
-    const store = createSessionStore()
-
-    const stale = attachAiChatListener(store)
+    const stale = ensureAiChatSession(store)
     const current = createAiChatSession()
     store.setSession(current)
 
+    // Act
     clearAiChatSession(store, stale)
-    expect(store.getSession()).toBe(current)
 
-    clearAiChatSession(store, current)
-    expect(store.getSession()).toBeNull()
+    // Assert
+    expect(store.getSession()).toBe(current)
   })
 })

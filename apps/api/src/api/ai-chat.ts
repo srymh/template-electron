@@ -2,13 +2,7 @@ import type { StreamChunk, TextOptions } from '@tanstack/ai'
 
 import { chat } from '@repo/ai/chat'
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
-import {
-  attachAiChatListener,
-  clearAiChatSession,
-  markAiChatSessionCompleted,
-  markAiChatSessionRunning,
-  prepareAiChatSessionForChat,
-} from '@repo/ai/chat/session'
+import { clearAiChatSession, ensureAiChatSession } from '@repo/ai/chat/session'
 import type { AiChatSession } from '@repo/ai/chat/session'
 import type { AddListener, ApiInterface, WithCallerKey, WithCallerKeyApi } from '@repo/ipc'
 
@@ -53,8 +47,7 @@ const createChat =
       getSession: getAiChatSession,
       setSession: setAiChatSession,
     }
-    const session = prepareAiChatSessionForChat(sessionStore)
-    markAiChatSessionRunning(session)
+    const session = ensureAiChatSession(sessionStore)
 
     let settled = false
 
@@ -65,8 +58,6 @@ const createChat =
       if (settled) return
       settled = true
       session.queue.push({ type: 'done', id })
-      markAiChatSessionCompleted(session)
-      session.queue.close()
     }
     const sendError = (error: unknown) => {
       if (settled) return
@@ -76,8 +67,6 @@ const createChat =
         id,
         error: error instanceof Error ? error.message : String(error),
       })
-      markAiChatSessionCompleted(session)
-      session.queue.close()
     }
 
     try {
@@ -112,7 +101,7 @@ export function getAiChatApi<TKey>(
           getSession: getAiChatSession,
           setSession: setAiChatSession,
         }
-        const session = attachAiChatListener(sessionStore)
+        const session = ensureAiChatSession(sessionStore)
 
         ;(async () => {
           for (;;) {
