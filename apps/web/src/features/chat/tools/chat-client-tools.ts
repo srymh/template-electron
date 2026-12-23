@@ -1,5 +1,6 @@
 import { clientTools } from '@tanstack/ai-client'
 
+import { approvalToolDefinitions } from '@repo/ai-tools'
 import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
 import { clockTool } from '@repo/ai/tools/client'
 
@@ -13,4 +14,4 @@ import { getCurrentPageTool } from './get-current-page'
 export const chatClientTools = clientTools(clockTool, getCurrentPageTool)
 
 /** client 実行と server ツール承認に使う、サーバーと共通の定義。 */
-export const chatTools = [...chatClientTools, webSearchToolDef] as const
+export const chatTools = [...chatClientTools, webSearchToolDef, ...approvalToolDefinitions] as const

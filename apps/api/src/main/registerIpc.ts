@@ -90,6 +90,7 @@ export const registerIpc = createRegisterIpc<ElectronMainApi, Context>(
       'todo.update': { type: 'invoke', method: todo.update },
       'todo.setCompleted': { type: 'invoke', method: todo.setCompleted },
       'todo.remove': { type: 'invoke', method: todo.remove },
+      'todo.on.changed': { type: 'event', addEventListener: todo.on.changed },
 
       /* Storage Demo Api */
       'storageDemo.objects.list': { type: 'invoke', method: storageDemo.objects.list },

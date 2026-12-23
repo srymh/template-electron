@@ -67,6 +67,9 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
         update: useChannelAsInvoke('todo.update'),
         setCompleted: useChannelAsInvoke('todo.setCompleted'),
         remove: useChannelAsInvoke('todo.remove'),
+        on: {
+          changed: useChannelAsEvent('todo.on.changed'),
+        },
       },
       storageDemo: {
         objects: {

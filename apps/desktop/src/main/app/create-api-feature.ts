@@ -18,11 +18,11 @@ import type { DesktopFeatureFactory } from './feature'
 export const createApiFeature: DesktopFeatureFactory<ApiContext> = (host) => {
   const fs = createFileSystemFeature(host)
   const theme = createThemeFeature(host)
-  const aiChat = createAiChatFeature(host)
   const auth = createAuthFeature(host)
   const web = createWebFeature(host)
   const secret = createSecretFeature(host)
   const todo = createTodoFeature(host)
+  const aiChat = createAiChatFeature(host, { getTodoService: todo.getService })
   const storageDemo = createStorageDemoFeature(host)
 
   return {

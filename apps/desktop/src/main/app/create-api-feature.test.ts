@@ -100,6 +100,31 @@ describe('createApiFeature', () => {
     expect(authRuntimeB).toBe(authRuntimeA)
   })
 
+  it('ToDo の書き込みだけを、購読中のすべてのwindowへ知らせる', async () => {
+    // Arrange
+    const { appRuntime } = await createRuntime()
+    const feature = createApiFeature({ appRuntime })
+    const contextA = feature.createWindowContext(createWindow())
+    const contextB = feature.createWindowContext(createWindow())
+    const listenerA = vi.fn()
+    const listenerB = vi.fn()
+    contextA.todo.onChanged(listenerA)
+    const unsubscribeB = contextB.todo.onChanged(listenerB)
+    const service = await contextA.todo.getService()
+
+    // Act
+    await service.list()
+    const callsAfterRead = listenerA.mock.calls.length
+    const todo = await service.create({ title: '牛乳を買う' })
+    unsubscribeB()
+    await service.remove(todo.id)
+
+    // Assert
+    expect(callsAfterRead).toBe(0)
+    expect(listenerA).toHaveBeenCalledTimes(2)
+    expect(listenerB).toHaveBeenCalledTimes(1)
+  })
+
   it('チャットのセッションをwindowごとに分ける', async () => {
     // Arrange
     const { appRuntime } = await createRuntime()

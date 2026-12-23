@@ -15,6 +15,7 @@
     "@dnd-kit/dom": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
     "@repo/ai": "workspace:*",
+    "@repo/ai-tools": "workspace:*",
     "@repo/todo": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/ui-next": "workspace:*",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { convertSchemaToJsonSchema } from '@tanstack/ai'
 
 import type { AiToolGroup } from './group'
-import { aiToolGroups as groups } from './index'
+import { aiToolGroups as groups, approvalToolDefinitions } from './index'
 
 const aiToolGroups: readonly AiToolGroup[] = groups
 
@@ -20,6 +20,20 @@ describe('aiToolGroups', () => {
 
     // Assert
     expect(unique.size).toBe(names.length)
+  })
+
+  it('承認が要るツールの一覧は、まとまりのうち承認が要る定義と一致する', () => {
+    // Arrange
+    const expected = aiToolGroups
+      .flatMap((group) => group.definitions)
+      .filter((tool) => tool.needsApproval === true)
+      .map((tool) => tool.name)
+
+    // Act
+    const actual = approvalToolDefinitions.map((tool) => tool.name)
+
+    // Assert
+    expect(actual).toEqual(expected)
   })
 
   it.each(allDefinitions.map((tool) => [tool.name, tool] as const))(

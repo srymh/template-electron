@@ -7,6 +7,7 @@ import type { FakeResponse } from '@tanstack/ai/testing'
 import { z } from 'zod'
 
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
+import type { TodoService } from '@repo/todo'
 import { getAiChatApi } from '@your-app-name/api/ai-chat'
 import type { AiChatContext } from '@your-app-name/api/ai-chat'
 
@@ -331,12 +332,15 @@ describe('createAiChatFeature', () => {
    * @returns 一時保存先を使うチャット機能
    */
   function createFeature(retrieveSecret: () => Promise<string>, warn: () => void) {
-    return createAiChatFeature({
-      appRuntime: {
-        secretStorage: { retrieveSecret },
-        logger: { warn },
-      } as unknown as AppRuntime,
-    })
+    return createAiChatFeature(
+      {
+        appRuntime: {
+          secretStorage: { retrieveSecret },
+          logger: { warn },
+        } as unknown as AppRuntime,
+      },
+      { getTodoService: async () => ({}) as TodoService },
+    )
   }
 
   /** desktop の構成に必要な能力だけを持つ context を作る。 */
@@ -375,6 +379,10 @@ describe('createAiChatFeature', () => {
       { name: 'webSearch', needsApproval: true, executesOnServer: true },
       { name: 'switch_theme_dark', needsApproval: false, executesOnServer: true },
       { name: 'switch_theme_light', needsApproval: false, executesOnServer: true },
+      { name: 'listTodos', needsApproval: false, executesOnServer: true },
+      { name: 'createTodo', needsApproval: true, executesOnServer: true },
+      { name: 'updateTodo', needsApproval: true, executesOnServer: true },
+      { name: 'setTodoCompleted', needsApproval: true, executesOnServer: true },
     ])
     expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length)
   })

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -39,6 +39,10 @@ function RouteComponent() {
   })
 
   const queryClient = useQueryClient()
+  useEffect(
+    () => todo.on.changed(() => void queryClient.invalidateQueries({ queryKey: ['todos'] })),
+    [queryClient],
+  )
   const createMutation = useMutation({
     mutationFn: (input: Parameters<typeof todo.create>[0]) => todo.create(input),
     onSuccess: () => {
