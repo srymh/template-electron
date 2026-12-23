@@ -38,6 +38,7 @@ if (!resolveStorageRootOverride(process.env) && !app.requestSingleInstanceLock()
   app.quit()
   process.exit(0)
 }
+
 app.on('second-instance', () => {
   const win = BrowserWindow.getAllWindows()[0]
   if (!win) return

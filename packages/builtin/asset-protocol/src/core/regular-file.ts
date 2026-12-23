@@ -62,10 +62,12 @@ async function resolveEntryInsideRoot(
     } catch {
       return null
     }
+
     if (stats.isSymbolicLink()) return null
     const isLast = index === segments.length - 1
     const ok = isLast && kind === 'file' ? stats.isFile() : stats.isDirectory()
     if (!ok) return null
   }
+
   return targetPath
 }

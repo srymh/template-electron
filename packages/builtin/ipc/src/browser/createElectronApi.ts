@@ -83,6 +83,7 @@ const useChannelAsEvent =
         subscription = subscribe()
         map.set(channel, subscription)
       }
+
       const current = subscription
       current.listeners.add(listener)
 

@@ -210,6 +210,7 @@ export function resolveStorageRootOverride(
   if (!path.isAbsolute(value)) {
     throw new Error(`${STORAGE_ROOT_ENV} には絶対パスを指定してください: ${value}`)
   }
+
   return path.normalize(value)
 }
 
