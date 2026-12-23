@@ -47,6 +47,12 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
         },
       },
       aiChat: {
+        prepareChatGpt: useChannelAsInvoke('aiChat.prepareChatGpt'),
+        authorizeChatGpt: useChannelAsInvoke('aiChat.authorizeChatGpt'),
+        cancelChatGpt: useChannelAsInvoke('aiChat.cancelChatGpt'),
+        saveChatGpt: useChannelAsInvoke('aiChat.saveChatGpt'),
+        getChatGptStatus: useChannelAsInvoke('aiChat.getChatGptStatus'),
+        disconnectChatGpt: useChannelAsInvoke('aiChat.disconnectChatGpt'),
         chat: useChannelAsInvoke('aiChat.chat'),
         on: {
           chunk: useChannelAsEvent('aiChat.on.chunk'),

@@ -35,6 +35,12 @@ export function useChatModel(): {
   return { selectedModel, setSelectedModel }
 }
 
+/** モデルを選ぶ関数を返す。`ChatHost` の外（ログイン前の設定画面など）では何もしない。 */
+export function useSelectChatModel() {
+  const store = React.useContext(ChatSessionsContext)
+  return (model: Model) => store?.getState().setModel(model)
+}
+
 const ChatWindowContext = React.createContext<{
   open: boolean
   setOpen: (open: boolean) => void

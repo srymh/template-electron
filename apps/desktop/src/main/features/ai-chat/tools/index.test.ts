@@ -55,7 +55,10 @@ describe('createAiChatTools', () => {
     ]
 
     // Act
-    const approvalNames = createAiChatTools({ getOllamaApiKey: async () => undefined, services })
+    const approvalNames = createAiChatTools(
+      { getOllamaApiKey: async () => undefined, services },
+      'gpt-oss:20b',
+    )
       .filter((tool) => tool.needsApproval === true)
       .map((tool) => tool.name)
 

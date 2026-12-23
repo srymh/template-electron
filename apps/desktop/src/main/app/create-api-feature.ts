@@ -1,3 +1,5 @@
+import { shell } from 'electron'
+
 import type { Context as ApiContext } from '@your-app-name/api/main'
 
 import { createAiChatFeature } from '../features/ai-chat'
@@ -22,7 +24,10 @@ export const createApiFeature: DesktopFeatureFactory<ApiContext> = (host) => {
   const web = createWebFeature(host)
   const secret = createSecretFeature(host)
   const todo = createTodoFeature(host)
-  const aiChat = createAiChatFeature(host, { getTodoService: todo.getService })
+  const aiChat = createAiChatFeature(host, {
+    services: { getTodoService: todo.getService },
+    openExternal: (url) => shell.openExternal(url),
+  })
   const storageDemo = createStorageDemoFeature(host)
 
   return {

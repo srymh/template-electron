@@ -1,8 +1,9 @@
 import { chat as tanstackChat, chatParamsFromRequestBody, mergeAgentTools } from '@tanstack/ai'
 import type { TextOptions } from '@tanstack/ai'
 
-import { adapters } from './ollama/adapters'
-import { modelSchema } from './ollama/models'
+import { modelSchema } from './shared/models'
+import type { Model } from './shared/models'
+import { resolveTextAdapter } from './text-adapter'
 import type { ChatRequest, OnChunk, OnDone, OnError } from './types'
 
 const DEFAULT_MODEL = 'gpt-oss:20b'
@@ -15,7 +16,7 @@ function getRequestedModel(data: unknown) {
 }
 
 /**
- * AG-UI 要求を検証し、Ollama の応答を順に通知する。
+ * AG-UI 要求を検証し、選択した接続先の応答を順に通知する。
  * @param options - 要求、ツール構成、応答・終了・エラーの通知先
  * @returns ストリームの完了、または onError による失敗通知後に解決する
  */
@@ -24,8 +25,9 @@ export async function chat(options: {
   onChunk?: OnChunk
   onDone?: OnDone
   onError?: OnError
-  createTools?: () => TextOptions['tools'] | Promise<TextOptions['tools']>
+  createTools?: (model: Model) => TextOptions['tools'] | Promise<TextOptions['tools']>
   systemPrompts?: string[]
+  getChatGptAccessToken?: () => Promise<string>
 }) {
   const {
     request,
@@ -34,6 +36,7 @@ export async function chat(options: {
     onError = () => {},
     createTools = () => [],
     systemPrompts = [],
+    getChatGptAccessToken,
   } = options
 
   try {
@@ -56,17 +59,25 @@ export async function chat(options: {
      * ツールの準備
      *
      * ---------------------------------------------------------------------- */
-    const serverTools = await createTools()
+    const serverTools = await createTools(model)
     // 標準の宣言を取り込み、同名の場合は server 側の構成を優先する。
-    const tools = mergeAgentTools(serverTools ?? [], clientTools)
+    const isChatGpt = model.startsWith('chatgpt/')
+    // renderer の宣言をマージした後にも制限し、別接続先の検索を再登録させない。
+    const tools = mergeAgentTools(serverTools ?? [], clientTools).filter((tool) =>
+      isChatGpt
+        ? tool.name !== 'webSearch'
+        : !['web_search', 'web_search_preview'].includes(tool.name),
+    )
 
     /** ------------------------------------------------------------------------
      *
      * チャットストリームを作成
      *
      * ---------------------------------------------------------------------- */
+    const { adapter, modelOptions } = await resolveTextAdapter(model, { getChatGptAccessToken })
     const stream = tanstackChat({
-      adapter: adapters[model](),
+      adapter,
+      modelOptions,
       messages,
       threadId,
       runId,

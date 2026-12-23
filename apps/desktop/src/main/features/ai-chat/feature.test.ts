@@ -22,6 +22,7 @@ type FakeChatStreamOptions = {
 }
 
 const fakes = vi.hoisted(() => ({
+  encryptionAvailable: vi.fn(() => true),
   chatStream: vi.fn<(options: FakeChatStreamOptions) => FakeResponse>(),
 }))
 
@@ -46,7 +47,15 @@ vi.mock('@tanstack/ai', async (importOriginal) => {
   }
 })
 
-vi.mock('electron', () => ({ nativeTheme: { themeSource: 'system' } }))
+const featureOptions = {
+  services: { getTodoService: async () => ({}) as TodoService },
+  openExternal: async () => {},
+}
+
+vi.mock('electron', () => ({
+  nativeTheme: { themeSource: 'system' },
+  safeStorage: { isEncryptionAvailable: fakes.encryptionAvailable },
+}))
 
 /**
  * モデルのツール呼び出しを公式 fake adapter の応答として定義する。
@@ -338,7 +347,7 @@ describe('createAiChatFeature', () => {
           logger: { warn },
         } as unknown as AppRuntime,
       },
-      { getTodoService: async () => ({}) as TodoService },
+      featureOptions,
     )
   }
 
@@ -351,7 +360,7 @@ describe('createAiChatFeature', () => {
 
   /** 構成済みのツールを名前で取り出す。 */
   async function getTool(context: AiChatContext, name: string): Promise<Tool> {
-    const tools = (await context.createTools()) as NonNullable<TextOptions['tools']>
+    const tools = (await context.createTools('gpt-oss:20b')) as NonNullable<TextOptions['tools']>
     const tool = tools.find((candidate) => candidate.name === name)
     if (!tool) {
       throw new Error(`ツールがありません: ${name}`)
@@ -359,12 +368,55 @@ describe('createAiChatFeature', () => {
     return tool
   }
 
+  it('設定の状態取得と未接続の送信では OS 確認を行わず、ボタンの準備操作で初めて保存値を復元する', async () => {
+    // Arrange
+    const retrieveSecret = vi.fn(async () => JSON.stringify({ openai: 'saved-access' }))
+    const context = createAiChatFeature(
+      { appRuntime: { secretStorage: { retrieveSecret } } as unknown as AppRuntime },
+      featureOptions,
+    ).createWindowContext(windowHost)
+    fakes.encryptionAvailable.mockClear()
+
+    // Act
+    const before = await context.chatGpt!.status()
+    await expect(context.chatGpt!.accessToken()).rejects.toThrow('サインインしてください')
+
+    // Assert
+    expect(before).toEqual({ connected: false, persistent: undefined })
+    expect(fakes.encryptionAvailable).not.toHaveBeenCalled()
+    expect(retrieveSecret).not.toHaveBeenCalled()
+
+    // Act
+    const redirectUri = await context.chatGpt!.prepare()
+    const after = await context.chatGpt!.status()
+
+    // Assert
+    expect(redirectUri).toBeNull()
+    expect(after).toEqual({ connected: true, persistent: true })
+    expect(fakes.encryptionAvailable).toHaveBeenCalledTimes(1)
+    expect(retrieveSecret).toHaveBeenCalledTimes(1)
+  })
+
+  it('ChatGPT では Ollama の検索を構成せず、検索キーを取得しない', async () => {
+    // Arrange
+    const { context, retrieveSecret } = setup()
+
+    // Act
+    const tools = await context.createTools('chatgpt/gpt-6-luna')
+    const names = (tools ?? []).map((tool) => tool.name)
+
+    // Assert
+    expect(names).toContain('web_search')
+    expect(names).not.toContain('webSearch')
+    expect(retrieveSecret).not.toHaveBeenCalled()
+  })
+
   it('汎用とアプリ固有のツールを名前の重複なく、同じ承認設定と実行環境で構成する', async () => {
     // Arrange
     const { context } = setup()
 
     // Act
-    const tools = (await context.createTools()) as NonNullable<TextOptions['tools']>
+    const tools = (await context.createTools('gpt-oss:20b')) as NonNullable<TextOptions['tools']>
 
     // Assert
     expect(
@@ -389,7 +441,7 @@ describe('createAiChatFeature', () => {
   it('プロンプトで利用を指示するツールは構成に含まれている', async () => {
     // Arrange
     const { context } = setup()
-    const tools = (await context.createTools()) as NonNullable<TextOptions['tools']>
+    const tools = (await context.createTools('gpt-oss:20b')) as NonNullable<TextOptions['tools']>
 
     // Act
     const mentionedNames = context
@@ -397,7 +449,7 @@ describe('createAiChatFeature', () => {
       .flatMap((prompt) => [...prompt.matchAll(/`([^`]+)`/g)].map((match) => match[1]))
 
     // Assert
-    expect(mentionedNames).toContain('webSearch')
+    expect(mentionedNames).toContain('listTodos')
     expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(mentionedNames))
   })
 

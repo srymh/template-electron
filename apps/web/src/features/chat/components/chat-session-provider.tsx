@@ -7,7 +7,8 @@ import { aiChatAdapter } from '@repo/ai/react'
 import type { Model } from '@repo/ai/shared'
 import { aiChat } from '@your-app-name/api/renderer'
 
-import { chatTools } from '@/features/chat/tools/chat-client-tools'
+import { getChatTools } from '@/features/chat/tools/chat-client-tools'
+import type { chatTools } from '@/features/chat/tools/chat-client-tools'
 
 import { isChatAttachmentTextPart } from '../hooks/use-chat-attachment'
 import { useChatDraft } from '../hooks/use-chat-draft'
@@ -59,10 +60,11 @@ export function ChatSessionRunner({ id, model }: { id: string; model: Model }) {
     }
   })
 
+  const tools = React.useMemo(() => getChatTools(model), [model])
   const chat = useChat({
     threadId,
     connection,
-    tools: chatTools,
+    tools,
     forwardedProps: {
       model,
     },

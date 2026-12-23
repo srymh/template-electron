@@ -72,6 +72,31 @@ describe('ChatSessionRunner', () => {
     expect(useChatMock.mock.lastCall?.[0].tools).toEqual(chatTools)
   })
 
+  it('モデルを切り替えると ChatGPT では Ollama の検索定義を除き、Ollama に戻すと復元する', () => {
+    // Arrange
+    useChatMock.mockReturnValue({ messages: [], isLoading: false, status: 'ready' })
+    render(<Host />)
+    const ollamaNames = useChatMock.mock.lastCall?.[0].tools.map(
+      (tool: { name: string }) => tool.name,
+    )
+
+    // Act
+    act(() => changeModel('chatgpt/gpt-6-luna'))
+    const chatGptNames = useChatMock.mock.lastCall?.[0].tools.map(
+      (tool: { name: string }) => tool.name,
+    )
+    act(() => changeModel('gpt-oss:20b'))
+    const restoredNames = useChatMock.mock.lastCall?.[0].tools.map(
+      (tool: { name: string }) => tool.name,
+    )
+
+    // Assert
+    expect(ollamaNames).toContain('webSearch')
+    expect(chatGptNames).toEqual(ollamaNames.filter((name: string) => name !== 'webSearch'))
+    expect(chatGptNames).not.toContain('web_search')
+    expect(restoredNames).toEqual(ollamaNames)
+  })
+
   it('APIが利用可能なら、子要素へ利用可能な状態と安定した接続を提供する', () => {
     // Arrange
     useChatMock.mockReturnValue({ messages: [], isLoading: false, status: 'ready' })

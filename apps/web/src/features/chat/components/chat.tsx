@@ -21,6 +21,7 @@ import { TextContent } from './parts/text-content'
 import { ThinkingContent } from './parts/thinking-content'
 import { ToolCallContent } from './parts/tool-call-content'
 import { ToolResultContent } from './parts/tool-result-content'
+import { WebSearchContent } from './parts/web-search-content'
 import { SelectModel } from './select-model'
 
 /** 開いている会話のメッセージ一覧と入力欄を表示し、添付・送信・生成停止の操作を接続する。 */
@@ -80,6 +81,8 @@ function ChatSession({ session, username }: { session: ChatSessionValue; usernam
                       return <ThinkingContent part={part} />
 
                     case 'tool-call':
+                      if (part.name === 'web_search') return <WebSearchContent part={part} />
+
                       return (
                         <ToolCallContent
                           part={part}

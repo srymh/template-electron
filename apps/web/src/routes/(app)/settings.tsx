@@ -25,6 +25,8 @@ import { Switch } from '@repo/ui/components/switch'
 import { secret } from '@your-app-name/api/renderer'
 
 import { ThemeSwitcher as ModeSwitcher } from '@/components/theme-switcher'
+import { useSelectChatModel } from '@/features/chat/components/chat-context'
+import { ChatGptSettings } from '@/features/chat/components/chatgpt-settings'
 
 export const Route = createFileRoute('/(app)/settings')({
   loader: () => ({ crumb: 'Settings' }),
@@ -39,6 +41,7 @@ const languageOptions = [
 /** 外観、起動時の動作、アカウントの設定を表示する。 */
 function RouteComponent() {
   const { auth } = Route.useRouteContext()
+  const selectChatModel = useSelectChatModel()
 
   const [language, setLanguage] = useLocalStorageState<'ja' | 'en'>('settings.language', 'ja')
   const [restoreOnLaunch, setRestoreOnLaunch] = useLocalStorageState(
@@ -149,6 +152,8 @@ function RouteComponent() {
             </div>
           </CardContent>
         </Card>
+
+        <ChatGptSettings onConnected={() => selectChatModel('chatgpt/gpt-6-luna')} />
 
         <Card>
           <CardHeader>

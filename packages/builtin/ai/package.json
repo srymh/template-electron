@@ -32,6 +32,14 @@
       "types": "./src/tools/client/tools.ts",
       "import": "./src/tools/client/tools.ts"
     },
+    "./tools/openai": {
+      "types": "./src/tools/openai.ts",
+      "import": "./src/tools/openai.ts"
+    },
+    "./chatgpt": {
+      "types": "./src/chat/chatgpt.ts",
+      "import": "./src/chat/chatgpt.ts"
+    },
     "./ollama/tools/definitions": {
       "types": "./src/ollama/tools/definition.ts",
       "import": "./src/ollama/tools/definition.ts"
@@ -49,6 +57,7 @@
     "@tanstack/ai": "catalog:",
     "@tanstack/ai-client": "catalog:",
     "@tanstack/ai-ollama": "^1.1.1",
+    "@tanstack/ai-openai": "^1.2.0",
     "ollama": "^0.6.4",
     "zod": "catalog:"
   }
