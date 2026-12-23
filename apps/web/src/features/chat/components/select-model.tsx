@@ -1,15 +1,10 @@
-import { MODELS, modelSchema } from '@repo/ai/shared'
+import { MODELS } from '@repo/ai/shared'
 import type { Model } from '@repo/ai/shared'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select'
+import { SelectField } from '@repo/ui-next/components/select-field'
 
-/** 利用可能なチャットモデルを表示し、検証済みの選択値を親へ通知する。 */
+const options = MODELS.map((model) => ({ value: model, label: model }))
+
+/** 利用可能なチャットモデルから 1 つを選ぶ。 */
 export function SelectModel({
   selectedModel,
   setSelectedModel,
@@ -18,24 +13,12 @@ export function SelectModel({
   setSelectedModel: (model: Model) => void
 }) {
   return (
-    <Select
-      onValueChange={(value) => {
-        if (value !== null) setSelectedModel(modelSchema.parse(value))
-      }}
+    <SelectField
+      label="モデル"
       value={selectedModel}
-    >
-      <SelectTrigger className="max-w-48" size="sm">
-        <SelectValue placeholder="モデル選択" />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        <SelectGroup>
-          {MODELS.map((model) => (
-            <SelectItem key={model} value={model}>
-              {model}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+      onValueChange={setSelectedModel}
+      options={options}
+      className="max-w-48"
+    />
   )
 }

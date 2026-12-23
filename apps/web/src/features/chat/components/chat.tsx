@@ -1,5 +1,5 @@
 import type { Model } from '@repo/ai/shared'
-import { Separator } from '@repo/ui/components/separator'
+import { Separator } from '@repo/ui-next/components/separator'
 
 import { useChatSession } from './chat-session-provider'
 import {

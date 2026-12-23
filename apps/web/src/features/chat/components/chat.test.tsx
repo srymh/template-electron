@@ -121,7 +121,7 @@ function finish(request: ChatRequest & { id: string }) {
  * @returns 最初の送信要求
  */
 async function sendAttachedDraft(container: HTMLElement) {
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: '送信する本文' } })
+  fireEvent.input(screen.getByRole('textbox'), { target: { value: '送信する本文' } })
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'テスト添付' }))
   })
@@ -201,7 +201,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     rerender(<ChatView />)
 
     // Act: 完了直前に編集された下書きも、古い完了処理の対象にしない。
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
     await act(async () => {
       finish(request)
     })
@@ -220,7 +220,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     const request = await sendAttachedDraft(container)
     rerender(<ChatView visible={false} />)
     rerender(<ChatView />)
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
 
     // Act
     await act(async () => {
@@ -262,7 +262,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: '承認' })).toBeTruthy())
 
       // Act: disabled のフォームへの直接送信でも承認待ちの下書きを守る。
-      fireEvent.change(screen.getByRole('textbox'), { target: { value: '承認待ちの下書き' } })
+      fireEvent.input(screen.getByRole('textbox'), { target: { value: '承認待ちの下書き' } })
       fireEvent.submit(container.querySelector('form')!)
       fireEvent.keyDown(container.querySelector('form')!, { key: 'Enter', ctrlKey: true })
       await act(async () => {

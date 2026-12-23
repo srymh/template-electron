@@ -1,6 +1,6 @@
 import type { ToolApprovalInterrupt, ToolCallPart } from '@tanstack/ai-client'
 
-import { Button } from '@repo/ui/components/button'
+import { Button } from '@repo/ui-next/components/button'
 
 import { ExpandableSection } from '../utils/expandable-section'
 import { ParameterDisplay } from '../utils/parameter-display'
