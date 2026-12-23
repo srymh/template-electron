@@ -3,6 +3,8 @@
   $schema: 'https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json',
   appId: 'YourAppID',
   asar: true,
+  // MCP の stdio の中継は、Claude Desktop などが Electron を Node として動かして起動する。asar の外に置く
+  asarUnpack: ['dist/preload/mcp-bridge.cjs'],
   // macOS 26 + Electron 42 + electron-builder 26.x の組み合わせでは、
   // packaged app 起動時に helper app 名と CFBundleName / 実行ファイル名の整合性が崩れると、
   // JavaScript 実行前に `Unable to find helper app` / SIGTRAP で落ちることがある。

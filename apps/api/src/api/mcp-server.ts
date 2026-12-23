@@ -9,6 +9,13 @@ export type McpServerApiKey = typeof MCP_SERVER_API_KEY
 /** クライアントに登録する、この MCP サーバーの名前。 */
 export const MCP_SERVER_NAME = 'your-app-name'
 
+/** stdio だけに対応するクライアント（Claude Desktop など）が起動する中継。 */
+export type McpBridgeCommand = {
+  command: string
+  args: string[]
+  env: Record<string, string>
+}
+
 /** 外の AI へツールを出す MCP サーバーの状態。 */
 export type McpServerStatus = {
   /** 起動時に待ち受ける設定か（既定は OFF） */
@@ -31,6 +38,8 @@ export type McpServerStatus = {
   error: string | null
   /** 出しているツールの名前 */
   tools: string[]
+  /** stdio の中継の起動方法。用意できないときは `null` */
+  bridge: McpBridgeCommand | null
   /** 書き込みの自動承認。`null` なら毎回承認する（既定） */
   autoApprove: McpAutoApprove | null
   /** 出しているツールのうち、自動承認の間は承認を省けるもの */
@@ -75,7 +84,7 @@ export type McpServerContext = {
   getStatus: () => Promise<McpServerStatus>
   /** 待ち受けを切り替え、設定に残す。 */
   setEnabled: (options: { enabled: boolean }) => Promise<McpServerStatus>
-  /** トークンを失効させ、新しく発行する。登録済みのクライアントは設定し直しが要る。 */
+  /** トークンを失効させ、新しく発行する。登録済みのクライアントは設定し直しが要る（中継を除く）。 */
   regenerateToken: () => Promise<McpServerStatus>
   /** トークンの有効期限（発行から何日か）を変える。`null` なら無期限。期限は発行した日時から数える。 */
   setTokenLifetime: (options: { days: number | null }) => Promise<McpServerStatus>

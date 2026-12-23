@@ -9,8 +9,10 @@ import {
   McpServerSettings,
   describeTokenLifetime,
   formatDateTime,
+  chatGptDesktopConfig,
   chatGptDesktopHttpConfig,
   claudeCodeCommand,
+  claudeDesktopConfig,
 } from './mcp-server-settings'
 
 const api = vi.hoisted(() => {
@@ -47,6 +49,7 @@ const status = (overrides: Partial<McpServerStatus> = {}): McpServerStatus => ({
   tokenExpiresAt: null,
   tokenExpired: false,
   error: null,
+  bridge: null,
   tools: ['listTodos', 'listNotes'],
   autoApprove: null,
   autoApprovableTools: ['createTodo'],
@@ -141,6 +144,52 @@ describe('claudeCodeCommand', () => {
     // Assert
     expect(command).toBe(
       `claude mcp add --transport http your-app-name http://127.0.0.1:39381/mcp --header "Authorization: Bearer ${TOKEN}"`,
+    )
+  })
+})
+
+describe('claudeDesktopConfig', () => {
+  it('中継を起動する設定を、トークンを含めずに作る', () => {
+    // Arrange
+    const bridge = {
+      command: '/App/YourAppName',
+      args: ['/App/mcp-bridge.cjs', '--config', '/data/electron/mcp-server.json'],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    }
+
+    // Act
+    const config = JSON.parse(claudeDesktopConfig(bridge))
+
+    // Assert
+    expect(config).toEqual({ mcpServers: { 'your-app-name': bridge } })
+    expect(JSON.stringify(config)).not.toContain(TOKEN)
+  })
+})
+
+describe('chatGptDesktopConfig', () => {
+  it('中継を起動する TOML を、パスを文字列として書き、承認を待てる時間を付けて作る', () => {
+    // Arrange
+    const bridge = {
+      command: 'C:\\Program Files\\YourAppName\\YourAppName.exe',
+      args: ['C:\\App\\mcp-bridge.cjs', '--config', 'C:\\data\\electron\\mcp-server.json'],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    }
+
+    // Act
+    const toml = chatGptDesktopConfig(bridge)
+
+    // Assert
+    expect(toml).toBe(
+      [
+        '[mcp_servers.your-app-name]',
+        'command = "C:\\\\Program Files\\\\YourAppName\\\\YourAppName.exe"',
+        'args = ["C:\\\\App\\\\mcp-bridge.cjs", "--config", "C:\\\\data\\\\electron\\\\mcp-server.json"]',
+        'tool_timeout_sec = 180',
+        '',
+        '[mcp_servers.your-app-name.env]',
+        'ELECTRON_RUN_AS_NODE = "1"',
+        '',
+      ].join('\n'),
     )
   })
 })

@@ -10,6 +10,7 @@ import type {
 import type { AppHost, DesktopFeature } from '../../app/feature'
 import type { AppToolModule } from '../ai-chat/tools'
 import { createApprovalBroker } from './approvals'
+import { resolveBridgeCommand } from './bridge-command'
 import { MCP_HOST, startMcpHttpServer } from './http-server'
 import type { McpHttpServer } from './http-server'
 import {
@@ -29,6 +30,8 @@ export type McpServerFeatureOptions = {
   getModules: () => AppToolModule[]
   /** アプリの版（MCP の serverInfo に載せる） */
   version: string
+  /** アプリ（Electron）の実行ファイル。stdio の中継を起動するのに使う。省くと中継を案内しない */
+  execPath?: string
   /** 書き込みの承認を求めたときに、利用者の目を引く（Dock のアイコンを弾ませるなど） */
   requestAttention?: () => void
   /** 承認の答えを待つ時間（テスト用） */
@@ -67,12 +70,18 @@ export function createMcpServerFeature(
   {
     getModules,
     version,
+    execPath,
     requestAttention,
     approvalTimeoutMs,
     now = Date.now,
   }: McpServerFeatureOptions,
 ): McpServerFeature {
   const settingsPath = resolveMcpSettingsPath(appRuntime.paths.electronDataPath)
+  // 中継の起動方法は、状態を出すときに作る（機能を作るだけでは保存先のパスを読まない）
+  const bridgeCommand = () =>
+    execPath
+      ? resolveBridgeCommand({ execPath, preloadPath: appRuntime.paths.preloadPath, settingsPath })
+      : null
   let settings: McpServerSettings | null = null
   let server: McpHttpServer | null = null
   let error: string | null = null
@@ -134,6 +143,7 @@ export function createMcpServerFeature(
       tokenExpired: expiresAt !== null && now() >= Date.parse(expiresAt),
       error,
       tools: toolNames(),
+      bridge: bridgeCommand(),
       autoApprove:
         autoApprove && isAutoApproving()
           ? {

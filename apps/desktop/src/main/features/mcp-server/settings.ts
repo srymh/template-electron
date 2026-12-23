@@ -9,7 +9,8 @@ export const DEFAULT_MCP_PORT = 39_381
 export const MCP_ENDPOINT_PATH = '/mcp'
 
 /**
- * MCP サーバーの設定。トークンを含むので、所有者だけが読み書きできる権限で保存する。
+ * MCP サーバーの設定。中継（stdio）もこのファイルを読んで接続先とトークンを知る。
+ * トークンを含むので、所有者だけが読み書きできる権限で保存する。
  */
 export type McpServerSettings = {
   version: 1

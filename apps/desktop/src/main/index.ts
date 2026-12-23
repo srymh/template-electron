@@ -1,3 +1,5 @@
+// ほかのどの処理よりも先に読み込む
+import './bridge-launch-guard'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 

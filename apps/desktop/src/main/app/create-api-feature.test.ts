@@ -30,7 +30,11 @@ describe('createApiFeature', () => {
   async function createRuntime() {
     const dataPath = await fs.mkdtemp(path.join(rootPath, 'app-'))
     const appRuntime = new AppRuntime({
-      paths: { appDataPath: dataPath, electronDataPath: dataPath } as MainPaths,
+      paths: {
+        appDataPath: dataPath,
+        electronDataPath: dataPath,
+        preloadPath: path.join(dataPath, 'preload', 'index.cjs'),
+      } as MainPaths,
       devServerUrl: null,
       allowedDevOrigin: null,
       rendererRootUrl: null,

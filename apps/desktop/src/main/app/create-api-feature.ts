@@ -35,6 +35,7 @@ export const createApiFeature: DesktopFeatureFactory<ApiContext> = (host) => {
   const mcpServer = createMcpServerFeature(host, {
     getModules: () => getAppToolModules(toolServices),
     version: app.getVersion(),
+    execPath: process.execPath,
     // 外の AI が書き込みの承認を待っていることを知らせる（macOS の Dock）
     requestAttention: () => app.dock?.bounce('informational'),
   })

@@ -10,13 +10,44 @@ import { SelectField } from '@repo/ui-next/components/select-field'
 import { Separator } from '@repo/ui-next/components/separator'
 import { SwitchField } from '@repo/ui-next/components/switch-field'
 import { MCP_SERVER_NAME } from '@your-app-name/api/mcp-server'
-import type { McpAutoApproveMinutes, McpServerStatus } from '@your-app-name/api/mcp-server'
+import type {
+  McpAutoApproveMinutes,
+  McpBridgeCommand,
+  McpServerStatus,
+} from '@your-app-name/api/mcp-server'
 
 import { useMcpServerMutations, useMcpServerStatus } from '../api/mcp-server'
 
 /** Claude Code に登録するコマンド。トークンを含むので画面には出さず、コピーだけにする。 */
 export const claudeCodeCommand = ({ url, token }: Pick<McpServerStatus, 'url' | 'token'>) =>
   `claude mcp add --transport http ${MCP_SERVER_NAME} ${url} --header "Authorization: Bearer ${token}"`
+
+/**
+ * Claude Desktop の `claude_desktop_config.json` に足す設定。stdio の中継を起動する。
+ * 中継は接続先とトークンをアプリの設定から読むので、トークンを含まない。
+ */
+export const claudeDesktopConfig = (bridge: McpBridgeCommand) =>
+  JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: bridge } }, null, 2)
+
+/**
+ * ChatGPT デスクトップ（Chat・Work・Codex。設定は Codex と共通）の `~/.codex/config.toml` に足す設定。
+ * Claude Desktop と同じ stdio の中継を起動するので、トークンを含まない。
+ * ツールの呼び出しを待つ時間の既定（60 秒）は、書き込みの承認を待つ時間（main で 2 分）より短いので延ばす。
+ */
+export const chatGptDesktopConfig = (bridge: McpBridgeCommand) => {
+  // TOML の基本文字列は、JSON の文字列と同じ書き方で書ける（Windows のパスの区切りも逃がす）
+  const str = (value: string) => JSON.stringify(value)
+  return [
+    `[mcp_servers.${MCP_SERVER_NAME}]`,
+    `command = ${str(bridge.command)}`,
+    `args = [${bridge.args.map(str).join(', ')}]`,
+    'tool_timeout_sec = 180',
+    '',
+    `[mcp_servers.${MCP_SERVER_NAME}.env]`,
+    ...Object.entries(bridge.env).map(([key, value]) => `${key} = ${str(value)}`),
+    '',
+  ].join('\n')
+}
 
 /**
  * ChatGPT デスクトップの `~/.codex/config.toml` に足す、HTTP で直接つなぐ設定。
@@ -224,7 +255,7 @@ export function McpServerSettings() {
           </Row>
           <Row
             title="トークンの失効"
-            description="トークンを知っているクライアントは、アプリのデータを読めます。漏れたら新しく発行し、クライアントに登録し直してください"
+            description="トークンを知っているクライアントは、アプリのデータを読めます。漏れたら新しく発行し、クライアントに登録し直してください（中継の設定はそのまま使えます）"
           >
             <Button
               variant="outline"
@@ -245,9 +276,23 @@ export function McpServerSettings() {
             shown={`claude mcp add --transport http ${MCP_SERVER_NAME} … --header "Authorization: Bearer ${maskToken(current.token)}"`}
             value={claudeCodeCommand(current)}
           />
+          {current.bridge && (
+            <CopyRow
+              label="Claude Desktop の設定"
+              shown="claude_desktop_config.json の mcpServers に足す（stdio の中継）"
+              value={claudeDesktopConfig(current.bridge)}
+            />
+          )}
+          {current.bridge && (
+            <CopyRow
+              label="ChatGPT デスクトップの設定（中継）"
+              shown="~/.codex/config.toml に足す（Chat・Work・Codex で共通。トークンは書かない）"
+              value={chatGptDesktopConfig(current.bridge)}
+            />
+          )}
           <CopyRow
             label="ChatGPT デスクトップの設定（HTTP で直接）"
-            shown="~/.codex/config.toml に足す（トークンを設定に書く）"
+            shown="~/.codex/config.toml に足す（中継なし。トークンを設定に書く）"
             value={chatGptDesktopHttpConfig(current)}
           />
         </>

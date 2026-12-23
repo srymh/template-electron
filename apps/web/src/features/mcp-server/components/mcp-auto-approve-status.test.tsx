@@ -28,6 +28,7 @@ const status = (overrides: Partial<McpServerStatus> = {}): McpServerStatus => ({
   tokenExpiresAt: null,
   tokenExpired: false,
   error: null,
+  bridge: null,
   tools: ['createTodo'],
   autoApprove: null,
   autoApprovableTools: ['createTodo'],
