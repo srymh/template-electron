@@ -77,7 +77,6 @@ export const registerIpc = createRegisterIpc<ElectronMainApi, Context>(
         addEventListener: web.on.fullScreenChanged,
       },
       'aiChat.chat': { type: 'invoke', method: aiChat.chat },
-      'aiChat.ingestDocument': { type: 'invoke', method: aiChat.ingestDocument },
       'aiChat.on.chunk': { type: 'event', addEventListener: aiChat.on.chunk },
       'auth.getStatus': { type: 'invoke', method: auth.getStatus },
       'auth.login': { type: 'invoke', method: auth.login },

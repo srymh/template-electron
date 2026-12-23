@@ -26,8 +26,6 @@ export type AiChatContext = {
   createTools: () => TextOptions['tools'] | Promise<TextOptions['tools']>
   /** 要求開始時に評価し、その要求で使うシステムプロンプトを返す。 */
   getSystemPrompts: () => string[]
-  /** 添付文書の本文を取り込む。 */
-  ingestDocument: (text: string) => Promise<void>
 }
 
 // -----------------------------------------------------------------------------
@@ -36,7 +34,6 @@ export type AiChatContext = {
 export type AiChatApi = ApiInterface<{
   /** 標準 AG-UI 要求を実行し、id で対応付けた応答を通知する。 */
   chat: (request: ChatRequest & { id: string }) => Promise<void>
-  ingestDocument: (text: string) => Promise<void>
   on: {
     chunk: AddListener<ChatResponse>
   }
@@ -108,9 +105,6 @@ export function getAiChatApi<TKey>(
 ): WithCallerKeyApi<AiChatApi, TKey> {
   return {
     chat: createChat(getContext),
-    ingestDocument: (key) => async (text: string) => {
-      await getContext(key).ingestDocument(text)
-    },
     on: {
       chunk: (key) => (listener) => {
         const { getAiChatSession, setAiChatSession } = getContext(key)

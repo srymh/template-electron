@@ -1,5 +1,3 @@
-import path from 'node:path'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toolDefinition } from '@tanstack/ai'
 import type * as TanStackAi from '@tanstack/ai'
@@ -24,8 +22,6 @@ type FakeChatStreamOptions = {
 
 const fakes = vi.hoisted(() => ({
   chatStream: vi.fn<(options: FakeChatStreamOptions) => FakeResponse>(),
-  ingestDocuments: vi.fn(),
-  retrieveRagContext: vi.fn(),
 }))
 
 // 公式 fake adapter でモデル応答だけを制御し、chat エンジンを実行する。
@@ -50,11 +46,6 @@ vi.mock('@tanstack/ai', async (importOriginal) => {
 })
 
 vi.mock('electron', () => ({ nativeTheme: { themeSource: 'system' } }))
-
-vi.mock('@repo/ai/ollama/rag', () => ({
-  ingestDocuments: fakes.ingestDocuments,
-  retrieveRagContext: fakes.retrieveRagContext,
-}))
 
 /**
  * モデルのツール呼び出しを公式 fake adapter の応答として定義する。
@@ -86,7 +77,6 @@ function createFakeContext(overrides: Partial<AiChatContext> = {}): AiChatContex
     },
     createTools: () => [],
     getSystemPrompts: () => [],
-    ingestDocument: async () => {},
     ...overrides,
   }
 }
@@ -169,10 +159,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   fakes.chatStream.mockReset()
   fakes.chatStream.mockImplementation(() => textTurn('完了'))
-  fakes.ingestDocuments.mockReset()
-  fakes.ingestDocuments.mockResolvedValue({ documentId: 'document', docName: 'name' })
-  fakes.retrieveRagContext.mockReset()
-  fakes.retrieveRagContext.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -333,30 +319,9 @@ describe('getAiChatApi に注入したツール構成', () => {
     expect(context.getAiChatSession()?.phase).toBe('completed')
     dispose()
   })
-
-  it('文書の取り込みを注入した能力へ委譲し、失敗をそのまま返す', async () => {
-    // Arrange
-    const ingestDocument = vi
-      .fn<AiChatContext['ingestDocument']>()
-      .mockResolvedValueOnce()
-      .mockRejectedValueOnce(new Error('取り込み失敗'))
-    const context = createFakeContext({ ingestDocument })
-    const api = getAiChatApi(() => context)
-
-    // Act
-    await api.ingestDocument('window')('本文')
-    const failure = api.ingestDocument('window')('本文2')
-
-    // Assert
-    await expect(failure).rejects.toThrow('取り込み失敗')
-    expect(ingestDocument.mock.calls).toEqual([['本文'], ['本文2']])
-  })
 })
 
 describe('createAiChatFeature', () => {
-  const electronDataPath = path.join('root', 'electron')
-  const ragDbPath = path.join(electronDataPath, 'sample-rag.db')
-
   const windowHost = {} as WindowHost
 
   /**
@@ -368,7 +333,6 @@ describe('createAiChatFeature', () => {
   function createFeature(retrieveSecret: () => Promise<string>, warn: () => void) {
     return createAiChatFeature({
       appRuntime: {
-        paths: { electronDataPath },
         secretStorage: { retrieveSecret },
         logger: { warn },
       } as unknown as AppRuntime,
@@ -392,7 +356,7 @@ describe('createAiChatFeature', () => {
     return tool
   }
 
-  it('既存の6ツールを名前の重複なく、同じ承認設定と実行環境で構成する', async () => {
+  it('既存の4ツールを名前の重複なく、同じ承認設定と実行環境で構成する', async () => {
     // Arrange
     const { context } = setup()
 
@@ -411,8 +375,6 @@ describe('createAiChatFeature', () => {
       { name: 'switch_theme_light', needsApproval: false, executesOnServer: true },
       { name: 'clock', needsApproval: false, executesOnServer: false },
       { name: 'webSearch', needsApproval: true, executesOnServer: true },
-      { name: 'addKnowledge', needsApproval: true, executesOnServer: true },
-      { name: 'searchKnowledge', needsApproval: false, executesOnServer: true },
     ])
     expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length)
   })
@@ -428,7 +390,7 @@ describe('createAiChatFeature', () => {
       .flatMap((prompt) => [...prompt.matchAll(/`([^`]+)`/g)].map((match) => match[1]))
 
     // Assert
-    expect(mentionedNames).toContain('searchKnowledge')
+    expect(mentionedNames).toContain('webSearch')
     expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(mentionedNames))
   })
 
@@ -459,37 +421,6 @@ describe('createAiChatFeature', () => {
     // Assert
     await expect(execution).rejects.toThrow('OLLAMA_API_KEY is not set')
     expect(warn).toHaveBeenCalledWith('OLLAMA_API_KEY is not set in secret storage')
-  })
-
-  it('知識の保存・検索と文書の取り込みに同じ RAG DB パスを渡す', async () => {
-    // Arrange
-    const { context } = setup()
-
-    // Act
-    await (await getTool(context, 'addKnowledge')).execute?.({ content: 'ツールの本文' })
-    await (await getTool(context, 'searchKnowledge')).execute?.({ query: '検索語' })
-    await context.ingestDocument('文書の本文')
-
-    // Assert
-    expect(fakes.ingestDocuments.mock.calls).toEqual([
-      ['ツールの本文', expect.objectContaining({ dbPath: ragDbPath })],
-      ['文書の本文', expect.objectContaining({ dbPath: ragDbPath })],
-    ])
-    expect(fakes.retrieveRagContext.mock.calls).toEqual([
-      ['検索語', expect.objectContaining({ dbPath: ragDbPath })],
-    ])
-  })
-
-  it('文書の保存失敗を従来どおり reject にしない', async () => {
-    // Arrange
-    fakes.ingestDocuments.mockRejectedValueOnce(new Error('保存失敗'))
-    const { context } = setup()
-
-    // Act
-    const result = context.ingestDocument('本文')
-
-    // Assert
-    await expect(result).resolves.toBeUndefined()
   })
 
   describe('window ごとのセッション', () => {
@@ -549,18 +480,20 @@ describe('createAiChatFeature', () => {
   describe('承認が必要なツール', () => {
     /** desktop の構成を API へ接続する。 */
     function setupApi() {
-      const { context } = setup()
-      return getAiChatApi(() => context)
+      const { context, retrieveSecret } = setup()
+      return { api: getAiChatApi(() => context), retrieveSecret }
     }
 
     it('承認前は実行せず、承認を要求する', async () => {
       // Arrange
       fakes.chatStream.mockImplementationOnce(() =>
-        toolCallTurn('call-1', 'addKnowledge', { content: '保存する本文' }),
+        toolCallTurn('call-1', 'webSearch', { query: '検索語' }),
       )
 
+      const { api, retrieveSecret } = setupApi()
+
       // Act
-      const { chunks } = await runChat(setupApi(), 'window')
+      const { chunks } = await runChat(api, 'window')
 
       // Assert
       expect(findInterrupts(chunks)).toEqual([
@@ -571,7 +504,7 @@ describe('createAiChatFeature', () => {
           }),
         }),
       ])
-      expect(fakes.ingestDocuments).not.toHaveBeenCalled()
+      expect(retrieveSecret).not.toHaveBeenCalled()
     })
 
     // 承認・拒否後の再開は web の chat-client-tools.test.ts で

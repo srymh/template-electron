@@ -1,7 +1,7 @@
 import React from 'react'
 
 import type { ChatClientState } from '@tanstack/ai-client'
-import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon, BookIcon } from 'lucide-react'
+import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon } from 'lucide-react'
 
 import { Button } from '@repo/ui/components/button'
 import {
@@ -110,7 +110,7 @@ export function ComposerActions({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** チャット入力欄の添付と知識保存のメニューを表示する。 */
+/** チャット入力欄の添付メニューを表示する。 */
 export function ComposerAddMenu({ children }: { children: React.ReactNode }) {
   return (
     <DropdownMenu>
@@ -135,21 +135,6 @@ export function ComposerAttachTextFileItem({
     <DropdownMenuItem role="button" disabled={disabled} onClick={onClick}>
       <FileTextIcon className="fill-primary-foreground" />
       ファイルを添付
-    </DropdownMenuItem>
-  )
-}
-
-export function ComposerSaveKnowledgeItem({
-  disabled,
-  onClick,
-}: {
-  disabled: boolean
-  onClick: () => void
-}) {
-  return (
-    <DropdownMenuItem role="button" disabled={disabled} onClick={onClick}>
-      <BookIcon className="fill-primary-foreground" />
-      知識に保存
     </DropdownMenuItem>
   )
 }

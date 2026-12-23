@@ -1,17 +1,12 @@
 import type { TextOptions } from '@tanstack/ai'
 
-import {
-  createWebSearchTool,
-  createAddKnowledgeTool,
-  createSearchKnowledgeTool,
-} from '@repo/ai/ollama/tools'
+import { createWebSearchTool } from '@repo/ai/ollama/tools'
 import { clockToolDef } from '@repo/ai/tools/client/definitions'
 import { switchThemeDarkTool, switchThemeLightTool } from '@repo/ai/tools/server'
 
 /** チャットのツールが必要とする実行環境の能力。 */
 export type AiChatToolCapabilities = {
   getOllamaApiKey: () => Promise<string | undefined>
-  getRagDbPath: () => string
 }
 
 /**
@@ -21,13 +16,11 @@ export type AiChatToolCapabilities = {
  * @returns server ツールと client ツール定義の一覧
  */
 export function createAiChatTools(capabilities: AiChatToolCapabilities): TextOptions['tools'] {
-  const { getOllamaApiKey, getRagDbPath } = capabilities
+  const { getOllamaApiKey } = capabilities
   return [
     switchThemeDarkTool,
     switchThemeLightTool,
     clockToolDef,
     createWebSearchTool(getOllamaApiKey),
-    createAddKnowledgeTool({ getDbPath: getRagDbPath }),
-    createSearchKnowledgeTool({ getDbPath: getRagDbPath }),
   ]
 }

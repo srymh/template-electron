@@ -5,7 +5,7 @@ import { fakeText } from '@tanstack/ai/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
-import { addKnowledgeToolDef } from '@repo/ai/ollama/tools/definitions'
+import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
 
 import { Chat } from './chat'
 import { useChatModel } from './chat-context'
@@ -243,7 +243,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       // Arrange: 初回は本物のエンジンから承認 Interrupt を生成する。
       const adapter = fakeText()
       adapter.setResponses([
-        { toolCalls: [{ id: 'save-1', name: 'addKnowledge', input: { content: '本文' } }] },
+        { toolCalls: [{ id: 'search-1', name: 'webSearch', input: { query: '検索語' } }] },
       ])
       transport.chat.mockImplementationOnce(async (request) => {
         const params = await chatParamsFromRequestBody(request)
@@ -252,9 +252,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
           messages: params.messages,
           threadId: params.threadId,
           runId: params.runId,
-          tools: [
-            addKnowledgeToolDef.server(async () => ({ success: true, message: '保存しました' })),
-          ],
+          tools: [webSearchToolDef.server(async () => [])],
         }))
           emit(request, chunk)
         for (const listener of transport.listeners) listener({ type: 'done', id: request.id })

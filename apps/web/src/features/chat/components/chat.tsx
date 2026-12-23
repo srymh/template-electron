@@ -1,9 +1,6 @@
 import type { Model } from '@repo/ai/shared'
 import { Separator } from '@repo/ui/components/separator'
-import { toast } from '@repo/ui/components/toast'
-import { aiChat } from '@your-app-name/api/renderer'
 
-import { loadChatAttachmentFromFileSystem } from '../utils/load-chat-attachment-from-file-system'
 import { useChatSession } from './chat-session-provider'
 import {
   ComposerAttachmentPreview,
@@ -15,7 +12,6 @@ import {
   ComposerTextarea,
   ComposerAddMenu,
   ComposerAttachTextFileItem,
-  ComposerSaveKnowledgeItem,
 } from './composer'
 import { MessageBody, MessageHeader, MessageParts, Messages } from './message'
 import { NotImplementedPartContent } from './parts/not-implemented-part-content'
@@ -52,26 +48,7 @@ export function Chat({
   } = composer
   const isAwaitingInterrupt = interrupts.length > 0 || resuming
 
-  const saveKnowledgeFromFile = async () => {
-    const result = await loadChatAttachmentFromFileSystem({
-      title: '知識に保存するファイルを選択',
-      message: '知識として保存するテキストファイルを選択してください',
-    })
-    if (result.status === 'selected' && result.attachment) {
-      await aiChat.ingestDocument(result.attachment.content)
-      toast.add({
-        title: '知識に保存しました。次回以降、AI が必要に応じて参照します。',
-        type: 'success',
-      })
-    } else if (result.status === 'canceled') {
-      toast.add({ title: '知識への保存をキャンセルしました。', type: 'error' })
-    } else {
-      toast.add({ title: '知識への保存に失敗しました。', type: 'error' })
-    }
-  }
-
   const disabledInput = isLoading || isSending || isNotAvailable || isAwaitingInterrupt
-  const disabledKnowledgeSave = isLoading || isNotAvailable
   const disabledSubmit =
     isNotAvailable || (!isLoading && (isAwaitingInterrupt || isSending || !input.trim()))
 
@@ -155,10 +132,6 @@ export function Chat({
           <ComposerActions>
             <ComposerAddMenu>
               <ComposerAttachTextFileItem disabled={disabledInput} onClick={selectAttachment} />
-              <ComposerSaveKnowledgeItem
-                disabled={disabledKnowledgeSave}
-                onClick={saveKnowledgeFromFile}
-              />
             </ComposerAddMenu>
             <ComposerSendButton isLoading={isLoading} disabled={disabledSubmit} />
           </ComposerActions>

@@ -20,10 +20,6 @@
       "types": "./src/chat/react-adapter/index.ts",
       "import": "./src/chat/react-adapter/index.ts"
     },
-    "./ollama/rag": {
-      "types": "./src/ollama/rag/index.ts",
-      "import": "./src/ollama/rag/index.ts"
-    },
     "./ollama/tools": {
       "types": "./src/ollama/tools/index.ts",
       "import": "./src/ollama/tools/index.ts"

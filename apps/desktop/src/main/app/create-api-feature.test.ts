@@ -16,7 +16,6 @@ import { AppRuntime } from './app-runtime'
 import { createApiFeature } from './create-api-feature'
 
 vi.mock('electron', () => ({ nativeTheme: { themeSource: 'system' } }))
-vi.mock('@repo/ai/ollama/rag', () => ({ ingestDocuments: vi.fn(), retrieveRagContext: vi.fn() }))
 
 const chatSession = {} as AiChatSession
 

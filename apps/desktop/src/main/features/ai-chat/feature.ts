@@ -1,10 +1,7 @@
-import path from 'node:path'
-
 import type { AiChatSession } from '@repo/ai/chat/session'
 import type { AiChatContext } from '@your-app-name/api/ai-chat'
 
 import type { DesktopFeatureFactory } from '../../app/feature'
-import { ingestDocumentAsKnowledge } from './ingest-document'
 import { getAiChatSystemPrompts } from './system-prompts'
 import { createAiChatTools } from './tools'
 
@@ -22,9 +19,6 @@ export const createAiChatFeature: DesktopFeatureFactory<AiChatContext> = ({ appR
       return undefined
     }
   }
-  const getRagDbPath = () => {
-    return path.join(appRuntime.paths.electronDataPath, 'sample-rag.db')
-  }
 
   return {
     createWindowContext: () => {
@@ -37,9 +31,8 @@ export const createAiChatFeature: DesktopFeatureFactory<AiChatContext> = ({ appR
         setAiChatSession: (nextSession) => {
           session = nextSession
         },
-        createTools: () => createAiChatTools({ getOllamaApiKey, getRagDbPath }),
+        createTools: () => createAiChatTools({ getOllamaApiKey }),
         getSystemPrompts: getAiChatSystemPrompts,
-        ingestDocument: (text) => ingestDocumentAsKnowledge(text, getRagDbPath),
       }
     },
   }
