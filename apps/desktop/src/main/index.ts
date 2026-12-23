@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { BrowserWindow, app } from 'electron'
+import { BrowserWindow, app, session } from 'electron'
 
 import { registerIpc } from '@your-app-name/api/main'
 
@@ -17,6 +17,7 @@ import {
 import { ApiContextRegistry } from './ipc/context-registry'
 import { createTitleBarOverlay } from './windows/create-title-bar-overlay'
 import { createWindow, recommendedSecureOptions } from './windows/createWindow'
+import { applyPermissionPolicy } from './windows/permission-policy'
 
 /** __dirname の代替 */
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -67,6 +68,12 @@ startApp({
       onInternalError: (error, context) => {
         appRuntime.logger.error('[app-asset] provider failed:', context, error)
       },
+    })
+
+    // アプリ以外の画面（埋め込んだ外部サイトなど）からの権限の要求を拒否する
+    applyPermissionPolicy(session.defaultSession, {
+      allowedDevOrigin: appRuntime.allowedDevOrigin,
+      rendererRootUrl: appRuntime.rendererRootUrl,
     })
 
     // IPC登録（window が load して renderer が invoke する前に必ず登録しておく）
