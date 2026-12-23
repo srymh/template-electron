@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { resolveAppAssetProtocolTarget } from './app-asset-url'
+import { getImageMediaType } from './media-type'
 import type { AppAssetRootRegistry } from './root-registry'
 
 export type AppAssetProtocolErrorContext = {
@@ -250,26 +251,5 @@ function normalizeMediaType(mediaType: string): string {
  * @returns Content-Type
  */
 function getContentType(filePath: string): string {
-  // 拡張子に応じてContent-Typeを返す
-  // 参考: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types#image_types
-
-  switch (path.extname(filePath).toLowerCase()) {
-    case '.apng':
-      return 'image/apng'
-    case '.avif':
-      return 'image/avif'
-    case '.gif':
-      return 'image/gif'
-    case '.jpg':
-    case '.jpeg':
-      return 'image/jpeg'
-    case '.png':
-      return 'image/png'
-    case '.svg':
-      return 'image/svg+xml'
-    case '.webp':
-      return 'image/webp'
-    default:
-      return 'application/octet-stream'
-  }
+  return getImageMediaType(filePath) ?? 'application/octet-stream'
 }

@@ -223,12 +223,15 @@ export const createRegisterIpc =
       defineHelper: <T extends RegistrationMap<TElectronMainApi, WebContents>>(map: T) => map,
     })
 
+    // 後片付けを window ごとに 1 回だけ付けるため、すべてのチャンネルで同じ登録関数を使う
+    const registerEvent = createRegisterEvent<TElectronMainApi>(cache)
+
     for (const channel of Object.keys(map) as Array<keyof typeof map>) {
       const entry = map[channel]
       if (entry.type === 'invoke') {
         createRegisterInvoke<TElectronMainApi>()(channel, entry.method)
       } else if (entry.type === 'event') {
-        createRegisterEvent<TElectronMainApi>(cache)(channel, entry.addEventListener)
+        registerEvent(channel, entry.addEventListener)
       }
     }
   }

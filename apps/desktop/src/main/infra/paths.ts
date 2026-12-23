@@ -144,6 +144,8 @@ export type MainPaths = {
  * @param args.dirname `src/main/index.ts` における `__dirname` 相当
  * @param args.viteDevServerUrl 開発時の Vite dev server URL（prod では `undefined`）
  * @param args.homePath ユーザーのホームディレクトリ。開発時・配布時とも同じ保存先の基点にする
+ * @param args.storageRoot `.your-app-name` の代わりに使う保存先（`resolveStorageRootOverride` の結果）。
+ *   省略すると `homePath/.your-app-name`
  * @returns main/renderer/preload 等で利用するパス一式
  */
 export function resolveMainPaths(args: {
@@ -151,6 +153,7 @@ export function resolveMainPaths(args: {
   /** Equivalent to `path.dirname(fileURLToPath(import.meta.url))` in `src/main/index.ts` */
   dirname: string
   homePath: string
+  storageRoot?: string
 }): MainPaths {
   const { isPackaged: isProd, dirname, homePath } = args
 
@@ -173,7 +176,7 @@ export function resolveMainPaths(args: {
 
   const dataPath = isProd ? path.join(process.resourcesPath, 'data') : path.join(appRoot, 'data')
 
-  const storageRoot = path.join(homePath, '.your-app-name')
+  const storageRoot = args.storageRoot ?? path.join(homePath, '.your-app-name')
 
   return {
     appRoot,
@@ -187,6 +190,28 @@ export function resolveMainPaths(args: {
     appDataPath: path.join(storageRoot, 'app-data'),
     electronDataPath: path.join(storageRoot, 'electron'),
   }
+}
+
+/** `.your-app-name` の代わりの保存先を指定する環境変数。検証で実データを使わないときに使う。 */
+export const STORAGE_ROOT_ENV = 'YOUR_APP_NAME_STORAGE_ROOT'
+
+/**
+ * 環境変数で指定された保存先（`.your-app-name` の代わり）を読む。
+ * Chromium の設定・localStorage（Electron の userData）は切り替えない。
+ * @param env - 環境変数（`process.env`）
+ * @returns 指定された絶対パス。未指定・空なら undefined
+ * @throws 絶対パスでない場合（作業フォルダーによって保存先が変わるのを防ぐ）
+ */
+export function resolveStorageRootOverride(
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  const value = env[STORAGE_ROOT_ENV]?.trim()
+  if (!value) return undefined
+  if (!path.isAbsolute(value)) {
+    throw new Error(`${STORAGE_ROOT_ENV} には絶対パスを指定してください: ${value}`)
+  }
+
+  return path.normalize(value)
 }
 
 export function getAppIconPath(publicPath: string) {

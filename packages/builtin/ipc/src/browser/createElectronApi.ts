@@ -11,49 +11,51 @@ const useChannelAsInvoke = <TElectronApi extends Api>(
   return invoke as ExtractMethod<TElectronApi, typeof channel>
 }
 
+/**
+ * 1 つの event チャンネルの受け取り。main への登録は 1 つにし、画面の中の受け取り手すべてに配る。
+ */
+export type EventSubscription = {
+  listeners: Set<Listener<any>>
+  /** main への登録をやめ、受け取り手をすべて外す */
+  dispose: () => void
+}
+
 const useChannelAsEvent =
-  (map: Map<string, () => void>) =>
+  (map: Map<string, EventSubscription>) =>
   <TElectronApi extends Api>(channel: RecursiveMethodKeys<TElectronApi>) => {
     const responseChannel = createResponseChannel(channel)
-    const addListener = (listener: Listener<any>) => {
-      if (map.has(channel)) {
-        console.warn(`Listener for ${channel} is already registered.`)
-        return map.get(channel)!
-      }
 
+    /** main へ登録し、受け取ったものを受け取り手すべてに配る。 */
+    const subscribe = (): EventSubscription => {
+      const listeners = new Set<Listener<any>>()
       // イベント取りこぼしを防ぐため、先にリスナーを登録する
       const listenerWrapper = (_: Electron.IpcRendererEvent, ...args: any[]) => {
         // 規約として args[1] 以降は無視して、args[0] のみを渡す
-        listener(args[0])
+        for (const listener of listeners) listener(args[0])
       }
-
       ipcRenderer.on(responseChannel, listenerWrapper)
 
-      // 二重実行防止用フラグ
       let disposed = false
+      const subscription: EventSubscription = {
+        listeners,
+        dispose: () => {
+          if (disposed) return
+          disposed = true
+          listeners.clear()
+          if (map.get(channel) === subscription) map.delete(channel)
 
-      // 登録解除関数
-      const removeListener = () => {
-        if (disposed) return
-        disposed = true
-
-        // マップから削除
-        map.delete(channel)
-
-        // main プロセスにメッセージを送信してリスナーを解除します
-        ipcRenderer.off(responseChannel, listenerWrapper)
-
-        ipcRenderer
-          .invoke(channel, false)
-          .then((success) => {
-            if (!success) {
-              console.warn(`Listener for ${channel} was already removed in main process.`)
-            }
-          })
-          .catch((error) => console.error(`Failed to remove listener for ${channel}:`, error))
+          // main プロセスにメッセージを送信してリスナーを解除します
+          ipcRenderer.off(responseChannel, listenerWrapper)
+          ipcRenderer
+            .invoke(channel, false)
+            .then((success) => {
+              if (!success) {
+                console.warn(`Listener for ${channel} was already removed in main process.`)
+              }
+            })
+            .catch((error) => console.error(`Failed to remove listener for ${channel}:`, error))
+        },
       }
-
-      map.set(channel, removeListener)
 
       // main プロセスにメッセージを送信してリスナーを登録します
       ipcRenderer
@@ -66,10 +68,33 @@ const useChannelAsEvent =
         .catch((error) => {
           console.error(`Failed to register listener for ${channel}:`, error)
           // main 登録に失敗した場合はロールバックして後始末する
-          removeListener()
+          subscription.dispose()
         })
+      return subscription
+    }
 
-      return removeListener
+    /**
+     * 受け取り手を足す。同じチャンネルを画面の複数の場所で受け取れる（main への登録は 1 つ）。
+     * @returns この受け取り手を外す関数。受け取り手が居なくなったら main への登録もやめる
+     */
+    const addListener = (listener: Listener<any>) => {
+      let subscription = map.get(channel)
+      if (!subscription) {
+        subscription = subscribe()
+        map.set(channel, subscription)
+      }
+
+      const current = subscription
+      current.listeners.add(listener)
+
+      // 二重実行防止用フラグ
+      let removed = false
+      return () => {
+        if (removed) return
+        removed = true
+        current.listeners.delete(listener)
+        if (current.listeners.size === 0) current.dispose()
+      }
     }
 
     return addListener as ExtractMethod<TElectronApi, typeof channel>
@@ -89,7 +114,7 @@ const useChannelAsEvent =
 export const createElectronApi = <TElectronApi extends Api>(
   createFn: CreateFn<TElectronApi>,
   options: {
-    registeredEventMap: Map<string, () => void>
+    registeredEventMap: Map<string, EventSubscription>
   },
 ): Readonly<TElectronApi> => {
   const { registeredEventMap } = options ?? {}

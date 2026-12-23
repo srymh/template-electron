@@ -10,6 +10,10 @@ export type WebApiKey = typeof WEB_API_KEY
 
 export type WebContext = {
   getWebContents: () => WebContents
+  /** 画面を表示しているウィンドウが全画面か（最大化は含まない） */
+  isFullScreen: () => boolean
+  /** 全画面の切り替わりを受け取る。戻り値を呼ぶと受け取りをやめる */
+  onFullScreenChanged: (listener: (fullScreen: boolean) => void) => () => void
 }
 
 // -----------------------------------------------------------------------------
@@ -20,10 +24,12 @@ export type WebApi = ApiInterface<{
   stopFindInPage: (options: {
     action: Parameters<WebContents['stopFindInPage']>[0]
   }) => Promise<void>
+  isFullScreen: () => Promise<boolean>
   on: {
     blur: AddListener<void>
     focus: AddListener<void>
     foundInPage: AddListener<Result>
+    fullScreenChanged: AddListener<boolean>
   }
 }>
 
@@ -47,6 +53,7 @@ export function getWebApi<TKey>(
       (key) =>
       async ({ action }) =>
         getContext(key).getWebContents().stopFindInPage(action),
+    isFullScreen: (key) => async () => getContext(key).isFullScreen(),
     on: {
       blur: (key) => (listener) => {
         const webContents = getContext(key).getWebContents()
@@ -83,6 +90,8 @@ export function getWebApi<TKey>(
           webContents.off('found-in-page', listenerWrapper)
         }
       },
+      fullScreenChanged: (key) => (listener) =>
+        getContext(key).onFullScreenChanged((fullScreen) => listener(fullScreen)),
     },
   }
 }
