@@ -27,6 +27,7 @@ export function SelectField<T extends string>({
   options,
   className,
   disabled,
+  align = 'center',
   renderOption,
 }: {
   label: string
@@ -35,6 +36,7 @@ export function SelectField<T extends string>({
   options: readonly SelectOption<T>[]
   className?: string
   disabled?: boolean
+  align?: 'start' | 'center'
   renderOption?: (option: SelectOption<T>) => ReactNode
 }) {
   return (
@@ -57,7 +59,7 @@ export function SelectField<T extends string>({
         <ChevronDownIcon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
       </SelectTrigger>
       <SelectContent
-        align="center"
+        align={align}
         sideOffset={4}
         className={cn(popupClass, 'min-w-(--anchor-width)')}
       >

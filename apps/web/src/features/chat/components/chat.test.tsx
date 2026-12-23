@@ -10,7 +10,7 @@ import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
 import { Chat } from './chat'
 import { useChatModel } from './chat-context'
 import { ChatHost } from './chat-host'
-import { ChatSessionProvider, useChatSession } from './chat-session-provider'
+import { useChatSession } from './chat-session-provider'
 
 const transport = vi.hoisted(() => ({
   chat: vi.fn<(request: ChatRequest & { id: string }) => Promise<void>>(),
@@ -61,19 +61,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** ダイアログの開閉を再現し、Provider は維持したまま画面を着脱する。 */
+/** ウィンドウの開閉を再現し、Host は維持したまま画面を着脱する。 */
 function ChatView({ visible = true }: { visible?: boolean }) {
   return (
-    <ChatSessionProvider>
+    <ChatHost>
       <SessionControls />
-      {visible && <Chat selectedModel="gpt-oss:20b" setSelectedModel={() => {}} />}
-    </ChatSessionProvider>
+      {visible && <Chat />}
+    </ChatHost>
   )
 }
 
 /** 公開された添付操作と送信状態をテストから観測する。 */
 function SessionControls() {
-  const { composer, isLoading, resuming } = useChatSession()
+  const session = useChatSession()
+  if (!session) return null
+  const { composer, isLoading, resuming } = session
   return (
     <>
       <button onClick={composer.selectAttachment}>テスト添付</button>
@@ -113,6 +115,20 @@ function finish(request: ChatRequest & { id: string }) {
     timestamp: 2,
   })
   for (const listener of transport.listeners) listener({ type: 'done', id: request.id })
+}
+
+/** 要求への応答として、1 つの文を届けて完了する。 */
+function reply(request: ChatRequest & { id: string }, content: string) {
+  const messageId = `answer-${request.id}`
+  emit(request, { type: EventType.TEXT_MESSAGE_START, messageId, role: 'assistant', timestamp: 2 })
+  emit(request, {
+    type: EventType.TEXT_MESSAGE_CONTENT,
+    messageId,
+    delta: content,
+    timestamp: 2,
+  })
+  emit(request, { type: EventType.TEXT_MESSAGE_END, messageId, timestamp: 2 })
+  finish(request)
 }
 
 /**
@@ -193,7 +209,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     },
   )
 
-  it('ダイアログを開き直しても、古い要求の完了が新しい下書きを消さない', async () => {
+  it('ウィンドウを開き直しても、古い要求の完了が新しい下書きを消さない', async () => {
     // Arrange
     const { container, rerender } = render(<ChatView />)
     const request = await sendAttachedDraft(container)
@@ -287,6 +303,32 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     },
   )
+
+  it('生成中に別の会話を始めても、応答はそれぞれの会話に届く', async () => {
+    // Arrange
+    const { container } = render(<ChatView />)
+    const first = await sendAttachedDraft(container)
+
+    // Act: 1 つ目の生成中に 2 つ目を始め、2 つ目を先に終える
+    fireEvent.click(screen.getByRole('button', { name: '新しい会話を始める' }))
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '2 つ目の質問' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(transport.chat).toHaveBeenCalledTimes(2))
+    const second = transport.chat.mock.calls[1]![0]
+    await act(async () => {
+      reply(second, '2 つ目の回答')
+      reply(first, '1 つ目の回答')
+    })
+    await waitFor(() => expect(screen.queryByText('2 つ目の回答')).toBeTruthy())
+    const leaked = screen.queryByText('1 つ目の回答')
+    fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+    fireEvent.click(await screen.findByRole('button', { name: '閉じて消す' }))
+
+    // Assert
+    expect(leaked).toBeNull()
+    await waitFor(() => expect(screen.queryByText('1 つ目の回答')).toBeTruthy())
+    expect(screen.queryByText('2 つ目の回答')).toBeNull()
+  })
 
   it('Host の初期モデルにローカル gpt-oss:20b を選ぶ', () => {
     // Arrange / Act

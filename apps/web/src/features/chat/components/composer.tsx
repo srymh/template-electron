@@ -107,7 +107,7 @@ export function ComposerTextarea({
 
 export function ComposerActions({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-muted-foreground flex w-full items-center justify-between gap-1 px-2 pb-2">
+    <div className="text-muted-foreground flex w-full items-center justify-between gap-1 p-2">
       {children}
     </div>
   )

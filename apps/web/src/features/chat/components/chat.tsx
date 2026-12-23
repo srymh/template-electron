@@ -1,7 +1,9 @@
-import type { Model } from '@repo/ai/shared'
 import { Separator } from '@repo/ui-next/components/separator'
 
+import { useChatModel } from './chat-context'
 import { useChatSession } from './chat-session-provider'
+import type { ChatSessionValue } from './chat-session-provider'
+import { ChatSessionToolbar } from './chat-session-toolbar'
 import {
   ComposerAttachmentPreview,
   Composer,
@@ -21,20 +23,19 @@ import { ToolCallContent } from './parts/tool-call-content'
 import { ToolResultContent } from './parts/tool-result-content'
 import { SelectModel } from './select-model'
 
-/** メッセージ一覧と入力欄を表示し、添付・送信・生成停止の操作を接続する。 */
-export function Chat({
-  selectedModel,
-  setSelectedModel,
-  username,
-}: {
-  selectedModel: Model
-  setSelectedModel: (model: Model) => void
-  username?: string
-}) {
-  const displayUsername = username || 'あなた'
+/** 開いている会話のメッセージ一覧と入力欄を表示し、添付・送信・生成停止の操作を接続する。 */
+export function Chat({ username }: { username?: string }) {
+  const session = useChatSession()
+  if (!session) return null
 
+  // 会話を切り替えたら、入力欄やスクロールの位置を会話ごとに作り直す
+  return <ChatSession key={session.id} session={session} username={username || 'あなた'} />
+}
+
+function ChatSession({ session, username }: { session: ChatSessionValue; username: string }) {
+  const { selectedModel, setSelectedModel } = useChatModel()
   const { isNotAvailable, composer, messages, isLoading, status, error, interrupts, resuming } =
-    useChatSession()
+    session
 
   const {
     input,
@@ -54,14 +55,19 @@ export function Chat({
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      <div className="flex shrink-0 justify-end">
-        <SelectModel selectedModel={selectedModel} setSelectedModel={setSelectedModel} />
+      <div className="flex shrink-0 justify-between gap-2">
+        <ChatSessionToolbar />
+        <SelectModel
+          selectedModel={selectedModel}
+          setSelectedModel={setSelectedModel}
+          disabled={isLoading}
+        />
       </div>
 
       <Messages messages={messages}>
         {(message) => (
           <>
-            <MessageHeader message={message} username={displayUsername} />
+            <MessageHeader message={message} username={username} />
             <Separator />
             <MessageBody>
               <MessageParts messageParts={message.parts}>

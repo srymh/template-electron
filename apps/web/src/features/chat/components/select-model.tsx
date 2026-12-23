@@ -8,9 +8,11 @@ const options = MODELS.map((model) => ({ value: model, label: model }))
 export function SelectModel({
   selectedModel,
   setSelectedModel,
+  disabled,
 }: {
   selectedModel: Model
   setSelectedModel: (model: Model) => void
+  disabled?: boolean
 }) {
   return (
     <SelectField
@@ -18,6 +20,7 @@ export function SelectModel({
       value={selectedModel}
       onValueChange={setSelectedModel}
       options={options}
+      disabled={disabled}
       className="max-w-48"
     />
   )
