@@ -2,18 +2,30 @@ import { app, BrowserWindow } from 'electron'
 
 import type { AppRuntime } from './app-runtime'
 
-export type OnAppReady = ({ appRuntime }: { appRuntime: AppRuntime }) => void | Promise<void>
+/** メインウィンドウを開く前の準備。完了を待ってからウィンドウを開く。 */
+export type BeforeOpenMainWindow = ({
+  appRuntime,
+}: {
+  appRuntime: AppRuntime
+}) => void | Promise<void>
 
 export type OpenMainWindow = ({ appRuntime }: { appRuntime: AppRuntime }) => void
 
 export type StartAppOptions = {
   appRuntime: AppRuntime
-  onAppReady: OnAppReady
+  beforeOpenMainWindow: BeforeOpenMainWindow
   openMainWindow: OpenMainWindow
 }
 
+/**
+ * app のイベント処理を登録し、準備を済ませてメインウィンドウを開く。
+ * Electron の ready の後に呼ぶ。
+ * @param options - 実行環境と、ウィンドウを開く前の準備・開く処理
+ * @returns メインウィンドウを開き始めたら解決する
+ * @throws 準備に失敗した場合に reject する
+ */
 export async function startApp(options: StartAppOptions) {
-  const { appRuntime, onAppReady, openMainWindow } = options
+  const { appRuntime, beforeOpenMainWindow, openMainWindow } = options
 
   /** --------------------------------------------------------------------------
    *
@@ -80,12 +92,6 @@ export async function startApp(options: StartAppOptions) {
    *
    * ------------------------------------------------------------------------ */
 
-  // app が準備完了するまで待機
-  await app.whenReady()
-
-  // app が準備完了した後の処理
-  await onAppReady({ appRuntime })
-
-  // メインウィンドウを開く
+  await beforeOpenMainWindow({ appRuntime })
   openMainWindow({ appRuntime })
 }

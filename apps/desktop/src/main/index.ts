@@ -63,7 +63,7 @@ void app
 
     await startApp({
       appRuntime,
-      onAppReady: prepareSession,
+      beforeOpenMainWindow,
       openMainWindow: ({ appRuntime }) => openMainWindow({ appRuntime, apiFeature }),
     })
   })
@@ -76,8 +76,8 @@ void app
     app.exit(1)
   })
 
-/** メインウィンドウを開く前に、protocol・権限・IPC を session と main に登録する。 */
-function prepareSession({ appRuntime }: { appRuntime: AppRuntime }) {
+/** メインウィンドウを開く前に、protocol・権限・IPC を登録する。 */
+function beforeOpenMainWindow({ appRuntime }: { appRuntime: AppRuntime }) {
   // カスタムプロトコルの登録
   registerCustomProtocol(appRuntime.appAssetRoots, {
     onInternalError: (error, context) => {
