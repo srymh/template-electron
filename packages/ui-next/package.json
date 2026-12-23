@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.26",
-    "@ui-sdk/react": "0.1.0-beta.26",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
     "cn": "0.5.2",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
