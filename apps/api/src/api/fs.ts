@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import nodePath from 'node:path'
 
-import { dialog, shell } from 'electron'
+import { shell } from 'electron'
 import type {
   OpenDialogOptions,
   OpenDialogReturnValue,
@@ -42,6 +42,10 @@ export type AppAssetDirectoryRoot = {
 }
 
 export type FileSystemContext = {
+  /** 呼び出し元の Electron ウィンドウにファイル選択を表示する。 */
+  showOpenDialog: (options: OpenDialogOptions) => Promise<OpenDialogReturnValue>
+  /** 呼び出し元の Electron ウィンドウに保存先選択を表示する。 */
+  showSaveDialog: (options: SaveDialogOptions) => Promise<SaveDialogReturnValue>
   registerAppAssetDirectory: (options: { path: string }) => Promise<AppAssetDirectoryRoot>
   unregisterAppAssetRoot: (options: { rootId: string }) => Promise<boolean>
   createAppAssetUrl: (options: { rootId: string; path: string }) => Promise<string>
@@ -187,14 +191,6 @@ const writeFileAsArrayBuffer: FileSystemApi['writeFileAsArrayBuffer'] = async (o
   await fs.writeFile(path, buffer)
 }
 
-const showOpenDialog: FileSystemApi['showOpenDialog'] = async (options) => {
-  return await dialog.showOpenDialog(options)
-}
-
-const showSaveDialog: FileSystemApi['showSaveDialog'] = async (options) => {
-  return await dialog.showSaveDialog(options)
-}
-
 const readDirectory: FileSystemApi['readDirectory'] = async (options) => {
   const { path } = options
   const entries = await fs.readdir(path, { withFileTypes: true })
@@ -252,8 +248,8 @@ export function getFileSystemApi<TKey>(
     readFileAsArrayBuffer: () => readFileAsArrayBuffer,
     writeFileAsText: () => writeFileAsText,
     writeFileAsArrayBuffer: () => writeFileAsArrayBuffer,
-    showOpenDialog: () => showOpenDialog,
-    showSaveDialog: () => showSaveDialog,
+    showOpenDialog: (key) => (options) => getContext(key).showOpenDialog(options),
+    showSaveDialog: (key) => (options) => getContext(key).showSaveDialog(options),
     readDirectory: () => readDirectory,
     openFileByDefaultApp: () => openFileByDefaultApp,
     getFileDetails: () => getFileDetails,

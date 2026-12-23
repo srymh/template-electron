@@ -1,6 +1,8 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 
+import { dialog } from 'electron'
+
 import { createAppAssetUrlFromFilePath } from '@repo/asset-protocol'
 import type { FileSystemContext } from '@your-app-name/api/fs'
 
@@ -35,6 +37,8 @@ export const createFileSystemFeature: DesktopFeatureFactory<FileSystemContext> =
     appRuntime.addDispose(unregisterAll)
 
     return {
+      showOpenDialog: (options) => dialog.showOpenDialog(win, options),
+      showSaveDialog: (options) => dialog.showSaveDialog(win, options),
       registerAppAssetDirectory: async ({ path }) => {
         const basePath = await fs.realpath(path)
         const stats = await fs.stat(basePath)

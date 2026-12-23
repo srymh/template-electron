@@ -98,17 +98,46 @@ describe('createElectronApi', () => {
     expect(electronMocks.invoke).toHaveBeenCalledTimes(2)
   })
 
-  it('同じ event チャンネルの二重登録を防ぐ', async () => {
+  it('同じ event チャンネルを複数の場所で受け取れ、main への登録は 1 つにする', async () => {
     const api = await createApi()
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const first = vi.fn()
+    const second = vi.fn()
 
-    const removeListener = api.theme.on.updated(vi.fn())
-    const duplicatedRemoveListener = api.theme.on.updated(vi.fn())
+    const removeFirst = api.theme.on.updated(first)
+    const removeSecond = api.theme.on.updated(second)
+    const [, listenerWrapper] = electronMocks.on.mock.calls[0]
+    listenerWrapper({} as never, 'dark')
 
-    expect(duplicatedRemoveListener).toBe(removeListener)
+    expect(first).toHaveBeenCalledWith('dark')
+    expect(second).toHaveBeenCalledWith('dark')
     expect(electronMocks.on).toHaveBeenCalledTimes(1)
     expect(electronMocks.invoke).toHaveBeenCalledTimes(1)
-    expect(warnSpy).toHaveBeenCalledWith('Listener for theme.on.updated is already registered.')
+
+    removeFirst()
+    listenerWrapper({} as never, 'light')
+
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenLastCalledWith('light')
+    expect(electronMocks.off).not.toHaveBeenCalled()
+
+    removeSecond()
+
+    expect(electronMocks.off).toHaveBeenCalledWith('theme.on.updated::response', listenerWrapper)
+    expect(electronMocks.invoke).toHaveBeenLastCalledWith('theme.on.updated', false)
+  })
+
+  it('受け取り手が居なくなった後に足すと、main へ登録し直す', async () => {
+    const api = await createApi()
+
+    api.theme.on.updated(vi.fn())()
+    const listener = vi.fn()
+    api.theme.on.updated(listener)
+    const [, listenerWrapper] = electronMocks.on.mock.calls[1]
+    listenerWrapper({} as never, 'dark')
+
+    expect(electronMocks.on).toHaveBeenCalledTimes(2)
+    expect(electronMocks.invoke).toHaveBeenLastCalledWith('theme.on.updated', true)
+    expect(listener).toHaveBeenCalledWith('dark')
   })
 
   it('main 側の event 登録失敗時はロールバックする', async () => {

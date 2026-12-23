@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { dialog } from 'electron'
 import type { BrowserWindow } from 'electron'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,10 @@ import { createAppAssetRootRegistry } from '@repo/asset-protocol'
 
 import type { AppRuntime } from '../app/app-runtime'
 import { createFileSystemFeature } from './fs'
+
+vi.mock('electron', () => ({
+  dialog: { showOpenDialog: vi.fn(), showSaveDialog: vi.fn() },
+}))
 
 describe('createFileSystemFeature', () => {
   let root: string
@@ -55,6 +60,22 @@ describe('createFileSystemFeature', () => {
         path: filePath,
       }),
     ).resolves.toMatch(/^app-asset:\/\/user-dir-[0-9a-f-]+\/sample%20image\.png$/)
+  })
+
+  it('ファイルを開く・保存するダイアログを呼び出し元のウィンドウに紐づける', async () => {
+    // Arrange
+    const first = createWindowStub() as unknown as BrowserWindow
+    const second = createWindowStub() as unknown as BrowserWindow
+    const openOptions = { title: 'ファイルを開く' }
+    const saveOptions = { title: 'ファイルを保存する' }
+
+    // Act
+    await feature.createWindowContext({ win: first }).showOpenDialog(openOptions)
+    await feature.createWindowContext({ win: second }).showSaveDialog(saveOptions)
+
+    // Assert
+    expect(dialog.showOpenDialog).toHaveBeenCalledExactlyOnceWith(first, openOptions)
+    expect(dialog.showSaveDialog).toHaveBeenCalledExactlyOnceWith(second, saveOptions)
   })
 
   it('rejects file paths outside the registered root', async () => {

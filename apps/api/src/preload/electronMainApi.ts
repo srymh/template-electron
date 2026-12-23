@@ -38,10 +38,12 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
       web: {
         findInPage: useChannelAsInvoke('web.findInPage'),
         stopFindInPage: useChannelAsInvoke('web.stopFindInPage'),
+        isFullScreen: useChannelAsInvoke('web.isFullScreen'),
         on: {
           blur: useChannelAsEvent('web.on.blur'),
           focus: useChannelAsEvent('web.on.focus'),
           foundInPage: useChannelAsEvent('web.on.foundInPage'),
+          fullScreenChanged: useChannelAsEvent('web.on.fullScreenChanged'),
         },
       },
       aiChat: {

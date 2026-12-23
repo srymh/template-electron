@@ -1,13 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { BrowserWindow, app } from 'electron'
+
 import { registerIpc } from '@your-app-name/api/main'
 
 import type { AppRuntime } from './app/app-runtime'
 import { createApiFeature } from './app/create-api-feature'
 import { createAppRuntime } from './app/create-app-runtime'
 import { startApp } from './app/startApp'
-import { getAppIconPath } from './infra/paths'
+import { getAppIconPath, resolveStorageRootOverride } from './infra/paths'
 import {
   registerCustomProtocol,
   registerCustomProtocolPrivileges,
@@ -29,6 +31,19 @@ registerCustomProtocolPrivileges()
 
 // -----------------------------------------------------------------------------
 // app 起動処理
+
+// 二重に起動しない（2 つのアプリが同じ DB に書くのを防ぐ）。2 つ目は 1 つ目を前に出して終わる。
+// 検証で保存先を差し替えたときは DB が別なので、ふだんのアプリと並べて動かせるようにロックしない。
+if (!resolveStorageRootOverride(process.env) && !app.requestSingleInstanceLock()) {
+  app.quit()
+  process.exit(0)
+}
+app.on('second-instance', () => {
+  const win = BrowserWindow.getAllWindows()[0]
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.focus()
+})
 
 const appRuntime = await createAppRuntime({
   dirname: __dirname,

@@ -5,7 +5,12 @@ import { app } from 'electron'
 
 import { Logger } from '../infra/logger'
 import type { MainPaths } from '../infra/paths'
-import { ensureTrailingSeparator, resolveMainPaths } from '../infra/paths'
+import {
+  STORAGE_ROOT_ENV,
+  ensureTrailingSeparator,
+  resolveMainPaths,
+  resolveStorageRootOverride,
+} from '../infra/paths'
 import { SecretStorage } from '../infra/safe-storage'
 import { ensureDirectory } from '../utils/ensure-directory'
 import { AppRuntime } from './app-runtime'
@@ -17,10 +22,12 @@ export async function createAppRuntime({
   dirname: string
   devServerUrl?: string
 }): Promise<AppRuntime> {
+  const storageRoot = resolveStorageRootOverride(process.env)
   const paths = resolveMainPaths({
     isPackaged: app.isPackaged,
     dirname,
     homePath: app.getPath('home'),
+    storageRoot,
   })
 
   // app-data/ 以下は各機能の runtime が遅延初期化時に作成する。
@@ -36,6 +43,12 @@ export async function createAppRuntime({
     logger: new Logger(path.join(paths.electronDataPath, 'log.txt'), !app.isPackaged),
     secretStorage: new SecretStorage(secretsDir),
   })
+
+  if (storageRoot) {
+    appRuntime.logger.info(
+      `[storage] ${STORAGE_ROOT_ENV} により保存先を切り替えました: ${storageRoot}`,
+    )
+  }
 
   // ここで logger の dispose を登録すると一番最初に logger が dispose される。
   // その他の登録した dispose 関数で logger を使えなくなる。
