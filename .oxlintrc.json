@@ -1,14 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["./tools/oxlint/style-plugin.mjs"],
   "categories": {
     "correctness": "error"
   },
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["**/*.d.ts", "**/coverage/**", "**/dist/**", "packages/ui/**"],
+  "ignorePatterns": [".agents/**", "**/*.d.ts", "**/coverage/**", "**/dist/**", "packages/ui/**"],
   "rules": {
+    "style/blank-line-after-if": "error",
     "import/no-duplicates": "error",
     "typescript/consistent-type-imports": [
       "error",

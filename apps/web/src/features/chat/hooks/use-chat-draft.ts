@@ -133,5 +133,6 @@ function toSubmissionError(cause: unknown): Error {
       if (messages.length > 0) return new Error(messages.join('\n'))
     }
   }
+
   return new Error('チャットの送信に失敗しました。もう一度お試しください。')
 }

@@ -128,6 +128,7 @@ function RouteComponent() {
                           const message = (err as { message?: unknown }).message
                           return typeof message === 'string' ? { message } : undefined
                         }
+
                         return undefined
                       })}
                     />

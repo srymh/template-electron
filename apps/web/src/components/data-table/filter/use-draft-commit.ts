@@ -39,6 +39,7 @@ export function useDraftCommit({ write, commit, discard, wait, onUnmount }: Draf
         pending.flush()
         return
       }
+
       pending.cancel()
       discard()
     },

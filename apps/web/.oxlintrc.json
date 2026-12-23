@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["../../tools/oxlint/style-plugin.mjs"],
   "categories": {
     "correctness": "error"
   },
@@ -9,6 +10,7 @@
   },
   "ignorePatterns": ["**/*.d.ts", "**/coverage/**", "**/dist/**"],
   "rules": {
+    "style/blank-line-after-if": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "import/no-duplicates": "error",

@@ -29,6 +29,7 @@ export function ChatDialog({ username }: { username?: string }) {
           eventDetails.cancel()
           return
         }
+
         setOpen(nextOpen)
       }}
     >

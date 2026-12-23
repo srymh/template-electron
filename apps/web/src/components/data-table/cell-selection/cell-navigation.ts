@@ -29,6 +29,7 @@ export function getCellTabStop(grid: CellNavigationGrid, focusedCell?: Navigatio
     })
     if (visible?.getCanSelect()) return visible
   }
+
   for (const cells of grid) {
     const first = cells.find((cell) => cell.getCanSelect())
     if (first) return first
@@ -89,6 +90,7 @@ export function navigateCellSelection(
     if (canExtend && active) {
       return [...selection.slice(0, -1), { ...active, ...endpoint }]
     }
+
     return [
       {
         anchorRowId: extend ? current.row.id : target.row.id,

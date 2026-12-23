@@ -45,5 +45,6 @@ function useChatContext() {
   if (!ctx) {
     throw new Error('useChatContext must be used within <ChatHost />')
   }
+
   return ctx
 }

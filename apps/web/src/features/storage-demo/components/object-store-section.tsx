@@ -283,6 +283,7 @@ function TextPreview({ url }: { url: string }) {
   if (text.isPending) return <p className="text-sm">読み込み中...</p>
   if (text.isError)
     return <ErrorMessage>本文を取得できませんでした: {text.error.message}</ErrorMessage>
+
   return (
     <pre className="bg-muted max-h-60 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
       {text.data}

@@ -126,6 +126,7 @@ export function getAiChatApi<TKey>(
             if (resp == null) {
               break
             }
+
             listener(resp)
           }
         })().catch((error) => {

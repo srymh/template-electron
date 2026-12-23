@@ -11,6 +11,7 @@ function getRequestedModel(data: unknown) {
   if (data != null && typeof data === 'object' && 'model' in data) {
     return (data as { model?: unknown }).model
   }
+
   return DEFAULT_MODEL
 }
 

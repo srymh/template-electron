@@ -155,6 +155,7 @@ it.each([
   if (assetRoot.resolution !== 'stream') {
     throw new Error('stream root expected')
   }
+
   const resolved = await assetRoot.resolveStream(
     `objects/${key}`,
     new URLSearchParams(strict ? { revision: saved.object.revision } : {}),
@@ -162,6 +163,7 @@ it.each([
   if (!resolved) {
     throw new Error('登録済みのオブジェクトを解決できませんでした。')
   }
+
   await store.remove(key)
   await store.put({ key, content: new TextEncoder().encode('world') })
 

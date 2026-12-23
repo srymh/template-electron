@@ -103,6 +103,7 @@ try {
       if (rowCountAfterTyping !== 300) {
         throw new Error(`${target} の入力中に行数が変わった: ${rowCountAfterTyping}`)
       }
+
       // 次の対象の前に、待機中の入力を反映させて落ち着かせる
       await sleep(800)
     }
@@ -115,6 +116,7 @@ try {
       `localStorage.setItem('vite-ui-devtools', ${JSON.stringify(originalDevtools)}); true`,
     )
   }
+
   cdp.close()
 }
 

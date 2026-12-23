@@ -181,6 +181,7 @@ export function createColumnFilters<TMeta extends object>(contexts: DataTableCon
         if (!(value === undefined || (typeof value === 'number' && Number.isFinite(value)))) {
           return <UnexpectedFilterValue />
         }
+
         const options = withSelectedValue(
           Array.from(counts.entries()).filter(
             (entry): entry is [number, number] => typeof entry[0] === 'number',
@@ -403,6 +404,7 @@ export function createColumnFilters<TMeta extends object>(contexts: DataTableCon
     if (selected === undefined || suggestions.some(([value]) => value === selected)) {
       return suggestions
     }
+
     return [...suggestions, [selected, 0] as [T, number]]
   }
 

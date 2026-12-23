@@ -238,6 +238,7 @@ function CellText({ value, label }: { value: unknown; label: string | null }) {
   if (value === null || value === undefined) {
     return <span className="text-muted-foreground italic">NULL</span>
   }
+
   return (
     <span className="font-mono">
       {String(value)}

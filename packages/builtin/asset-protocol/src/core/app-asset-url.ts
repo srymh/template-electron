@@ -37,6 +37,7 @@ export function createAppAssetUrlFromFilePath(
   if (root.resolution !== 'directory') {
     throw new Error(`Provider-backed app asset root does not accept file paths: ${options.rootId}`)
   }
+
   return createAppAssetUrl({
     rootId: options.rootId,
     relativePath: createRelativePathInsideRoot(root.basePath, options.filePath),
@@ -58,6 +59,7 @@ export function resolveAppAssetProtocolFile(
   if (root.resolution !== 'directory') {
     throw new Error(`Provider-backed app asset root requires asynchronous resolution: ${root.id}`)
   }
+
   return { filePath: resolvePathInsideRoot(root.basePath, relativePath), root }
 }
 
@@ -83,9 +85,11 @@ function normalizeAssetRelativePath(relativePath: string): string {
   if (path.posix.isAbsolute(normalizedPath) || path.win32.isAbsolute(normalizedPath)) {
     throw new Error(`Asset path must be relative: ${relativePath}`)
   }
+
   if (normalizedPath.split('/').some((segment) => segment === '.' || segment === '..')) {
     throw new Error(`Asset path contains traversal segment: ${relativePath}`)
   }
+
   return normalizedPath
 }
 

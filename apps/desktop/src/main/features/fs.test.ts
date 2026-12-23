@@ -42,6 +42,7 @@ describe('createFileSystemFeature', () => {
     if (outsideFilePath) {
       await fs.rm(outsideFilePath, { force: true })
     }
+
     await fs.rm(root, { recursive: true, force: true })
   })
 

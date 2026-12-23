@@ -122,6 +122,7 @@ export function createRowRenderState<TMeta extends object>() {
     if (cached && cached.inputs.every((input, index) => input === inputs[index])) {
       return cached.value
     }
+
     const value = computeSharedRenderState(table)
     sharedRenderStateCache.set(table.store, { inputs, value })
     return value

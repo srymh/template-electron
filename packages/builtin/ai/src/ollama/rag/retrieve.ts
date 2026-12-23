@@ -312,6 +312,7 @@ function cosineSimilarity(vecA: Array<number>, vecB: Array<number>): number {
   if (denominator === 0) {
     return 0 // ノルムが0の場合は類似度を0とする
   }
+
   const similarity = dot / denominator // コサイン類似度を計算
   return similarity
 }

@@ -48,6 +48,7 @@ beforeEach(async () => {
     if (name === 'home') {
       return homePath
     }
+
     throw new Error(`想定外の保存先の参照: ${name}`)
   })
 })

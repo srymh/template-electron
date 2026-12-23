@@ -41,6 +41,7 @@ const message = inputMessage
             } else {
               console.log('___:', `[${chunk.type}]`)
             }
+
             break
         }
       },

@@ -12,6 +12,7 @@ export async function* validateContentStream(
     if (chunk.byteLength > expectedByteSize - receivedByteSize) {
       throw new ObjectStoreError('corrupt-content', key)
     }
+
     receivedByteSize += chunk.byteLength
     yield chunk
   }

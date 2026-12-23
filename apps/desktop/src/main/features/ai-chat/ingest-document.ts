@@ -15,5 +15,6 @@ export async function ingestDocumentAsKnowledge(
   if (!addKnowledge) {
     throw new Error('Add knowledge tool is not available')
   }
+
   await addKnowledge({ content: text })
 }

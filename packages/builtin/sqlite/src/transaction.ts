@@ -19,6 +19,7 @@ export function runInTransaction<T>(
   const mode = options.mode ?? 'immediate'
   if (!['deferred', 'immediate', 'exclusive'].includes(mode))
     throw new TypeError('Invalid transaction mode')
+
   // BEGINの失敗は既存transactionを所有していないためrollbackしない。
   database.exec(`BEGIN ${mode.toUpperCase()}`)
   try {

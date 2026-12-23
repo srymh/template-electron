@@ -30,6 +30,7 @@ export class ApiContextRegistry {
     if (!context) {
       throw new Error('Context is not found')
     }
+
     return context
   }
 }

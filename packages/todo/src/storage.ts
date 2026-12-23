@@ -48,6 +48,7 @@ export function createTodoMemoryStorage(): TodoStorage {
       if (!itemsById.has(item.id)) {
         ids.push(item.id)
       }
+
       itemsById.set(item.id, item)
     },
 

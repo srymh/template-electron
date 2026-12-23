@@ -237,6 +237,7 @@ function useEdgeAutoScroll() {
       stateRef.current.step = step
       return
     }
+
     const scroll = () => {
       const state = stateRef.current
       if (!state) return

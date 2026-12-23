@@ -37,12 +37,14 @@ export function createMemoryCas(): MemoryCas {
       if (!(chunk instanceof Uint8Array)) {
         throw new Error('CAS streamはUint8Arrayの反復として指定してください。')
       }
+
       if (chunk.byteLength === 0) continue
 
       byteSize += chunk.byteLength
       if (!Number.isSafeInteger(byteSize)) {
         throw new Error('CAS objectのbyte sizeが安全に表現できる範囲を超えました。')
       }
+
       const copiedChunk = new Uint8Array(chunk)
       chunks.push(copiedChunk)
       hash.update(copiedChunk)
@@ -57,6 +59,7 @@ export function createMemoryCas(): MemoryCas {
         `CAS objectの実測byte sizeが期待値と一致しません（期待値: ${validatedPutOptions.expectedByteSize}、実測値: ${byteSize}）。`,
       )
     }
+
     const existing = await verify(sha256)
     let result: CasPutResult
     if (existing.status === 'valid') {

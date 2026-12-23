@@ -11,8 +11,10 @@ export function isOllamaModelMessage(message: ModelMessage): message is OllamaMo
   if (typeof message.content === 'string' || message.content === null) {
     return true
   }
+
   if (message.content.every((x) => x.type === 'text' || x.type === 'image')) {
     return true
   }
+
   return false
 }

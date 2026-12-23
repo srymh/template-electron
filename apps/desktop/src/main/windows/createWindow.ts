@@ -197,6 +197,7 @@ export async function createWindow(
     if (!isAllowedNavigation(url) && isAllowedExternalUrl(url)) {
       void shell.openExternal(url)
     }
+
     return { action: 'deny' }
   })
 

@@ -168,6 +168,7 @@ const createRegisterEvent = <TElectronMainApi extends Api>(
           if (webContents.isDestroyed()) {
             return
           }
+
           // WebContents.send を使ってデータを送信する
           webContents.send(responseChannel, ...args)
         }
@@ -178,6 +179,7 @@ const createRegisterEvent = <TElectronMainApi extends Api>(
         if (!cache.has(webContents)) {
           cache.set(webContents, new Map())
         }
+
         cache.get(webContents)!.set(responseChannel, removeListener)
         return true
       } else {
@@ -201,6 +203,7 @@ const createRegisterEvent = <TElectronMainApi extends Api>(
         if (map.size === 0) {
           cache.delete(webContents)
         }
+
         return true
       }
     }
