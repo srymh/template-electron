@@ -3,6 +3,7 @@ import { chat, chatParamsFromRequestBody, EventType } from '@tanstack/ai'
 import type { StreamChunk } from '@tanstack/ai'
 import { fakeText } from '@tanstack/ai/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createAgent } from '@ui-sdk/react/agent'
 
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
 import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
@@ -328,6 +329,59 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     expect(leaked).toBeNull()
     await waitFor(() => expect(screen.queryByText('1 つ目の回答')).toBeTruthy())
     expect(screen.queryByText('2 つ目の回答')).toBeNull()
+  })
+
+  it.each(['本文', '添付'])(
+    '%s だけの下書きを新規会話で再利用せず、削除前に確認する',
+    async (kind) => {
+      const { container } = render(<ChatView />)
+      if (kind === '本文') {
+        fireEvent.input(screen.getByRole('textbox'), { target: { value: '未送信' } })
+      } else {
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'テスト添付' }))
+        })
+      }
+
+      fireEvent.click(screen.getByRole('button', { name: '新しい会話を始める' }))
+      expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
+      expect(container.querySelector('form')!.textContent).not.toContain('draft.txt')
+
+      // 空の会話を閉じて、もとの下書きに戻る。
+      const close = () => fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+      close()
+      close()
+      fireEvent.click(await screen.findByRole('button', { name: 'キャンセル' }))
+      if (kind === '本文') {
+        expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('未送信')
+      } else {
+        expect(screen.getByText('draft.txt')).toBeTruthy()
+      }
+      expect(transport.chat).not.toHaveBeenCalled()
+    },
+  )
+
+  it('下書きを消す操作はエージェントにも確認を求める', async () => {
+    let allowed = false
+    const agent = createAgent({ allow: (step) => !step.confirm || allowed })
+    render(<ChatView />)
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '未送信' } })
+    fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+    await screen.findByRole('button', { name: '閉じて消す' })
+    const remove = () =>
+      act(() =>
+        agent.act({
+          steps: [{ ref: '会話を閉じる', action: 'press', args: ['閉じて消す'] }],
+        }),
+      )
+    const denied = await remove()
+    expect(denied.ok).toBe(false)
+    expect(denied.error?.message).toContain('内容を消します')
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('未送信')
+    allowed = true
+    const result = await remove()
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
   })
 
   it('Host の初期モデルにローカル gpt-oss:20b を選ぶ', () => {

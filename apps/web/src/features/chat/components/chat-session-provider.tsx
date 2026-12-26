@@ -84,7 +84,7 @@ export function ChatSessionRunner({ id, model }: { id: string; model: Model }) {
 
   const value: ChatSessionValue = {
     id,
-    isEmpty: chat.messages.length === 0,
+    isEmpty: chat.messages.length === 0 && !draft.state.input && !draft.state.attachmentFile,
     title: sessionTitle(chat.messages),
     isNotAvailable,
     composer: { ...draft.state, submit },
