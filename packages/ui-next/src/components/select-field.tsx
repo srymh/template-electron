@@ -12,7 +12,7 @@ import {
 import { cn } from 'cn'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 
-import { popupClass, popupItemClass } from './popup-class'
+import { popupClass, popupItemClass } from '../styles/popup-class'
 
 export type SelectOption<T extends string> = { value: T; label: string }
 

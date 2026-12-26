@@ -10,7 +10,7 @@ import {
 import type { DialogOpenChangeDetails } from '@ui-sdk/react/dialog'
 import { cn } from 'cn'
 
-import { dialogBackdropClass, dialogContentClass } from './dialog-class'
+import { dialogBackdropClass, dialogContentClass } from '../styles/dialog-class'
 
 export { DialogClose } from '@ui-sdk/react/dialog'
 

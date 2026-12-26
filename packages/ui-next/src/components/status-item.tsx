@@ -10,8 +10,8 @@ import {
 } from '@ui-sdk/react/popover'
 import { cn } from 'cn'
 
+import { popupClass } from '../styles/popup-class'
 import { buttonClass } from './button'
-import { popupClass } from './popup-class'
 
 /**
  * 利用者が気にかけておくべき状態を、起きている間だけ出すボタン。押すと説明と操作を開く。

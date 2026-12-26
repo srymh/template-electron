@@ -11,8 +11,8 @@ import {
 } from '@ui-sdk/react/alert-dialog'
 import { cn } from 'cn'
 
+import { dialogBackdropClass, dialogContentClass } from '../styles/dialog-class'
 import { buttonClass } from './button'
-import { dialogBackdropClass, dialogContentClass } from './dialog-class'
 
 /**
  * 確認してから実行する操作。取り消せない操作では `danger` にし、説明でもそう伝える。

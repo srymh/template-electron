@@ -6,7 +6,7 @@ import {
 } from '@ui-sdk/react/menu'
 import { cn } from 'cn'
 
-import { popupClass, popupItemClass } from './popup-class'
+import { popupClass, popupItemClass } from '../styles/popup-class'
 
 export { Menu, MenuTrigger } from '@ui-sdk/react/menu'
 
