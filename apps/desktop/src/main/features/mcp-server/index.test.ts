@@ -11,9 +11,9 @@ import { createTodoMemoryStorage, createTodoService } from '@repo/todo'
 import type { McpServerContext, McpServerStatus } from '@your-app-name/api/mcp-server'
 
 import { createBridge } from '../../../mcp-bridge/bridge'
+import type { AppToolModule } from '../../ai-tools'
+import { createTodoTools } from '../../ai-tools/todo'
 import type { AppRuntime } from '../../app/app-runtime'
-import type { AppToolModule } from '../ai-chat/tools'
-import { createTodoTools } from '../ai-chat/tools/todo'
 import { createMcpServerFeature } from './index'
 import { readMcpSettings, resolveMcpSettingsPath, writeMcpSettings } from './settings'
 

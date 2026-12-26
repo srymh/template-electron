@@ -5,7 +5,7 @@ import type { AiToolGroup } from '@repo/ai-tools'
 import { MCP_SERVER_NAME } from '@your-app-name/api/mcp-server'
 import type { McpApprovalRequest } from '@your-app-name/api/mcp-server'
 
-import type { AppToolModule } from '../ai-chat/tools'
+import type { AppToolModule } from '../../ai-tools'
 import type { ApprovalDecision } from './approvals'
 
 /** MCP に出すツールの元（TanStack AI のサーバーツール）。スキーマは zod（Standard Schema）。 */

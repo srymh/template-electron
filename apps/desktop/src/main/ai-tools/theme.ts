@@ -4,7 +4,7 @@ import { switchThemeDarkToolDef, switchThemeLightToolDef } from '@repo/ai-tools'
 
 /**
  * アプリのテーマを切り替えるツールの実装。定義は `@repo/ai-tools` の `themeToolGroup`。
- * @returns チャットのツール
+ * @returns テーマ切り替えツール
  */
 export function createThemeTools() {
   const switchThemeDark = switchThemeDarkToolDef.server(async () => {

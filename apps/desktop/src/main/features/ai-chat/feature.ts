@@ -4,16 +4,17 @@ import type { AiChatSession } from '@repo/ai/chat/session'
 import { createChatGptCredentials } from '@repo/ai/chatgpt'
 import type { AiChatContext } from '@your-app-name/api/ai-chat'
 
+import { getAppToolModules } from '../../ai-tools'
+import type { AppToolServices } from '../../ai-tools'
 import type { AppHost, DesktopFeature } from '../../app/feature'
 import { createChatGptCallback } from './chatgpt-callback'
 import { createChatGptStorage } from './chatgpt-storage'
 import { getAiChatSystemPrompts } from './system-prompts'
-import { createAiChatTools, getAppToolModules } from './tools'
-import type { AiChatToolServices } from './tools'
+import { createAiChatTools } from './tools'
 
 export type AiChatFeatureOptions = {
   /** アプリ固有のツールが使う、ほかの機能の能力 */
-  services: AiChatToolServices
+  services: AppToolServices
   /** OS の既定ブラウザーで認証を開く能力 */
   openExternal: (url: string) => Promise<void>
 }

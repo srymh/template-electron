@@ -29,7 +29,7 @@ const appendText = (description: string | undefined, text: string) => {
 /**
  * ToDo を読み書きするツールの実装。定義と承認の要否は `@repo/ai-tools` の `todoToolGroup`。
  * @param getService - ToDo の service（書き込みを画面へ知らせるもの）
- * @returns チャットのツール
+ * @returns ToDo の読み書きツール
  */
 export function createTodoTools(getService: () => Promise<TodoService>) {
   const listTodos = listTodosToolDef.server(async ({ status = 'open', query, limit = 30 }) => {

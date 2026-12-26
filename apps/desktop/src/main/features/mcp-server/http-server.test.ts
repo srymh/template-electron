@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toolDefinition } from '@tanstack/ai'
 import { z } from 'zod'
 
-import type { AppToolModule } from '../ai-chat/tools'
+import type { AppToolModule } from '../../ai-tools'
 import { rejectRequest, startMcpHttpServer } from './http-server'
 import type { McpHttpServer } from './http-server'
 import { createAppMcpServer } from './tools'

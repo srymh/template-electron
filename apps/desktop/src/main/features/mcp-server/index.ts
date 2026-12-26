@@ -7,8 +7,8 @@ import type {
   McpServerStatus,
 } from '@your-app-name/api/mcp-server'
 
+import type { AppToolModule } from '../../ai-tools'
 import type { AppHost, DesktopFeature } from '../../app/feature'
-import type { AppToolModule } from '../ai-chat/tools'
 import { createApprovalBroker } from './approvals'
 import { resolveBridgeCommand } from './bridge-command'
 import { MCP_HOST, startMcpHttpServer } from './http-server'
