@@ -6,7 +6,7 @@ import type { TodoRuntime, TodoService } from '@repo/todo'
 import type { TodoContext } from '@your-app-name/api/todo'
 
 import type { AppHost, DesktopFeature } from '../app/feature'
-import { createNotifyingGetter } from './notify-on-write'
+import { createNotifyingGetter } from '../utils/notify-on-write'
 
 type TodoRuntimeInitOptions = {
   dbPath: string
