@@ -3,7 +3,7 @@ import type { StreamChunk } from '@tanstack/ai'
 import { StreamProcessor } from '@tanstack/ai/client'
 
 import { webSearchToolDef } from '../ollama/tools/definition'
-import { createChatGptWebSearchTool } from '../tools/openai'
+import { createChatGptWebSearchTool } from '../openai/tools/web-search'
 import { chat } from './chat'
 
 afterEach(() => {

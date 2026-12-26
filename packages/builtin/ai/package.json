@@ -24,6 +24,10 @@
       "types": "./src/ollama/tools/index.ts",
       "import": "./src/ollama/tools/index.ts"
     },
+    "./openai/tools": {
+      "types": "./src/openai/tools/web-search.ts",
+      "import": "./src/openai/tools/web-search.ts"
+    },
     "./tools/client/definitions": {
       "types": "./src/tools/client/definitions.ts",
       "import": "./src/tools/client/definitions.ts"
@@ -31,10 +35,6 @@
     "./tools/client": {
       "types": "./src/tools/client/tools.ts",
       "import": "./src/tools/client/tools.ts"
-    },
-    "./tools/openai": {
-      "types": "./src/tools/openai.ts",
-      "import": "./src/tools/openai.ts"
     },
     "./chatgpt": {
       "types": "./src/chat/chatgpt.ts",

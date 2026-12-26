@@ -1,9 +1,9 @@
 import type { TextOptions } from '@tanstack/ai'
 
 import { createWebSearchTool } from '@repo/ai/ollama/tools'
+import { createChatGptWebSearchTool } from '@repo/ai/openai/tools'
 import type { Model } from '@repo/ai/shared'
 import { clockToolDef } from '@repo/ai/tools/client/definitions'
-import { createChatGptWebSearchTool } from '@repo/ai/tools/openai'
 
 import { getAppToolModules } from '../../ai-tools'
 import type { AppToolServices } from '../../ai-tools'
