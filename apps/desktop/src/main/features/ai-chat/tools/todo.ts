@@ -51,14 +51,12 @@ export function createTodoTools(getService: () => Promise<TodoService>) {
 
   const updateTodo = updateTodoToolDef.server(async ({ id, title, appendToDescription }) => {
     const service = await getService()
-    const current = await service.get(id)
-    if (!current) throw new Error(`ToDo が見つかりません: ${id}`)
-    const todo = await service.update(id, {
+    const todo = await service.update(id, (current) => ({
       ...(title === undefined ? {} : { title }),
       ...(appendToDescription === undefined
         ? {}
         : { description: appendText(current.description, appendToDescription) }),
-    })
+    }))
     return { id: todo.id, message: `ToDo「${todo.title}」を更新しました。` }
   })
 

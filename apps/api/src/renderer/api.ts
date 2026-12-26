@@ -27,11 +27,12 @@ const api: Api = (() => {
     return electronApi
   }
 
-  const notAvailable = (name: string) =>
+  const notAvailable = (name: string, events?: object) =>
     new Proxy(
       {},
       {
-        get() {
+        get(_, key) {
+          if (key === 'on' && events) return events
           throw new Error(`[api] '${name}' は Electron 環境でのみ利用可能です。`)
         },
         apply() {
@@ -99,7 +100,7 @@ const api: Api = (() => {
     theme,
     web: notAvailable('web') as WebApi,
     secret: notAvailable('secret') as SecretApi,
-    todo: notAvailable('todo') as TodoApi,
+    todo: notAvailable('todo', { changed: () => () => {} } satisfies TodoApi['on']) as TodoApi,
     mcpServer,
     storageDemo: notAvailable('storageDemo') as StorageDemoApi,
   }

@@ -1,6 +1,8 @@
+import { DatabaseSync } from 'node:sqlite'
+
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { createTodoMemoryStorage, createTodoService } from '@repo/todo'
+import { createTodoMemoryStorage, createTodoService, createTodoSqliteStorage } from '@repo/todo'
 import type { TodoService } from '@repo/todo'
 
 import { createTodoTools } from './todo'
@@ -75,6 +77,22 @@ describe('ToDo のツール', () => {
       description: '第 2 四半期の分\n\n- 図を足す',
     })
     expect((await service.get(ids.shopping))?.title).toBe('豆乳を買う')
+  })
+
+  it('別々のツールから同じ ToDo に同時に追記しても、両方を順に保存する', async () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      service = createTodoService({ storage: await createTodoSqliteStorage(db) })
+      const { id } = await service.create({ title: '報告書', description: '初稿' })
+      await Promise.all([
+        run('updateTodo', { id, appendToDescription: '図を追加' }),
+        run('updateTodo', { id, appendToDescription: '出典を追加' }),
+      ])
+
+      expect((await service.get(id))?.description).toBe('初稿\n\n図を追加\n\n出典を追加')
+    } finally {
+      db.close()
+    }
   })
 
   it('完了にし、未完了に戻す', async () => {
