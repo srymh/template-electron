@@ -64,7 +64,7 @@ export type McpAutoApproveMinutes = (typeof MCP_AUTO_APPROVE_MINUTES)[number]
 /** 自動承認で、承認を求めずに実行した書き込み。 */
 export type McpAutoApprovedWrite = {
   toolName: string
-  /** 実行を決めた日時（ISO 8601） */
+  /** 書き込みが成功した日時（ISO 8601） */
   at: string
 }
 

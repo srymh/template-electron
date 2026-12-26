@@ -28,7 +28,9 @@ export function McpApprovalHost() {
   const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
+    const pending = new Set<string>()
     const stopRequested = mcpServer.on.approvalRequested((request) => {
+      pending.add(request.id)
       setRequests((current) => [...current, request])
       notify.warning('外の AI が書き込みを求めています', {
         id: toastIdOf(request.id),
@@ -48,6 +50,7 @@ export function McpApprovalHost() {
       })
     })
     const stopSettled = mcpServer.on.approvalSettled(({ id }) => {
+      pending.delete(id)
       setRequests((current) => current.filter((request) => request.id !== id))
       setOpenId((current) => (current === id ? null : current))
       notify.dismiss(toastIdOf(id))
@@ -60,6 +63,7 @@ export function McpApprovalHost() {
       stopRequested()
       stopSettled()
       stopAutoApproved()
+      for (const id of pending) notify.dismiss(toastIdOf(id))
     }
   }, [])
 

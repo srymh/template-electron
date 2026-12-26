@@ -120,6 +120,31 @@ describe('外の AI の書き込みの承認', () => {
     )
   })
 
+  it('ログアウト時は承認通知だけをすべて閉じ、再ログイン後に残さない', async () => {
+    const view = (loggedIn: boolean) => (
+      <>
+        {loggedIn && <McpApprovalHost />}
+        <NotificationRegion />
+      </>
+    )
+    const { rerender } = render(view(true))
+    act(() => {
+      notify.info('別の通知')
+      for (const listener of api.requested) {
+        listener(request)
+        listener({ ...request, id: 'r2' })
+      }
+    })
+    expect(await screen.findAllByText('内容を見る')).toHaveLength(2)
+
+    rerender(view(false))
+    await waitFor(() => expect(screen.queryByText('内容を見る')).toBeNull())
+    rerender(view(true))
+    expect(screen.queryByText('内容を見る')).toBeNull()
+    expect(screen.getByText('別の通知')).toBeTruthy()
+    expect(api.mcpServer.respondApproval).not.toHaveBeenCalled()
+  })
+
   it('答えが出たら（期限切れ・ほかの window）、通知を閉じ、答えは送らない', async () => {
     // Arrange
     setup()

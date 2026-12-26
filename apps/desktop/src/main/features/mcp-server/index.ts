@@ -104,19 +104,22 @@ export function createMcpServerFeature(
       autoApprovedListeners.size > 0 &&
       autoApprovableToolNames.has(request.toolName)
     ) {
-      const write = { toolName: request.toolName, at: new Date(now()).toISOString() }
-      appRuntime.logger.info(`MCP の書き込みを自動承認しました: ${request.toolName}`)
-      for (const listener of autoApprovedListeners) {
-        try {
-          listener(write)
-        } catch (cause) {
-          appRuntime.logger.warn(`自動承認した書き込みを知らせられませんでした: ${String(cause)}`)
-        }
-      }
-      return 'approved'
+      return 'auto-approved'
     }
     requestAttention?.()
     return approvals.request(request)
+  }
+
+  const onAutoApproved = (toolName: string) => {
+    const write = { toolName, at: new Date(now()).toISOString() }
+    appRuntime.logger.info(`MCP の自動承認で書き込みました: ${toolName}`)
+    for (const listener of autoApprovedListeners) {
+      try {
+        listener(write)
+      } catch (cause) {
+        appRuntime.logger.warn(`自動承認した書き込みを知らせられませんでした: ${String(cause)}`)
+      }
+    }
   }
 
   const modules = () => selectMcpModules(getModules())
@@ -227,6 +230,7 @@ export function createMcpServerFeature(
   const stop = async () => {
     const running = server
     server = null
+    approvals.rejectAll()
     if (running) await running.close()
   }
 
@@ -235,14 +239,22 @@ export function createMcpServerFeature(
     error = null
     if (!current.enabled) return
     try {
-      server = await startMcpHttpServer({
+      const running: McpHttpServer = await startMcpHttpServer({
         port: current.port,
         token: current.token,
         tokenExpiresAt: tokenExpiresAt(current),
-        createServer: () => createAppMcpServer(modules(), { version, approve }),
+        createServer: () =>
+          createAppMcpServer(modules(), {
+            version,
+            // 停止前に受信し、再起動後に承認まで進んだ要求も断る。
+            approve: (request) =>
+              server === running ? approve(request) : Promise.resolve('unavailable'),
+            onAutoApproved,
+          }),
         onError: (cause) =>
           appRuntime.logger.warn(`MCP サーバーの要求で失敗しました: ${cause.message}`),
       })
+      server = running
       appRuntime.logger.info(`MCP サーバーを起動しました: ${server.url}`)
     } catch (cause) {
       error =
@@ -301,7 +313,6 @@ export function createMcpServerFeature(
     if (expiryTimer) clearTimeout(expiryTimer)
     endAutoApprove('アプリを終了します')
     autoApprovedListeners.clear()
-    approvals.rejectAll()
     listeners.clear()
     await queue
     await stop()

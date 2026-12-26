@@ -47,6 +47,10 @@ export function createApprovalBroker({ timeoutMs = MCP_APPROVAL_TIMEOUT_MS } = {
     emit(settled, { id })
   }
 
+  const rejectAll = () => {
+    for (const id of pending.keys()) settle(id, 'unavailable')
+  }
+
   return {
     /** 承認を求めて、答えを待つ。 */
     request: (input: Omit<McpApprovalRequest, 'id' | 'expiresAt'>): Promise<ApprovalDecision> => {
@@ -68,7 +72,7 @@ export function createApprovalBroker({ timeoutMs = MCP_APPROVAL_TIMEOUT_MS } = {
     onRequested: (listener: Listener<McpApprovalRequest>) => {
       requested.add(listener)
       return () => {
-        requested.delete(listener)
+        if (requested.delete(listener) && requested.size === 0) rejectAll()
       }
     },
     onSettled: (listener: Listener<{ id: string }>) => {
@@ -77,10 +81,7 @@ export function createApprovalBroker({ timeoutMs = MCP_APPROVAL_TIMEOUT_MS } = {
         settled.delete(listener)
       }
     },
-    /** 待っている求めをすべて断る（アプリの終了時など）。 */
-    rejectAll: () => {
-      for (const id of pending.keys()) settle(id, 'unavailable')
-    },
+    rejectAll,
   }
 }
 

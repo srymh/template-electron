@@ -87,7 +87,12 @@ export function createBridge({ readConfig, fetch, write }: BridgeOptions) {
       return fail(UNAVAILABLE_MESSAGE)
     }
 
-    const text = await response.text()
+    let text: string
+    try {
+      text = await response.text()
+    } catch {
+      return fail('MCP サーバーとの接続が応答の受信中に切断されました。実行結果を確認してください')
+    }
     // 認証などで断られたときは、サーバーの説明を、この要求への失敗として返す
     if (!response.ok && response.status !== 202) {
       let reason = `アプリの MCP サーバーが ${response.status} を返しました`

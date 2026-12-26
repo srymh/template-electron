@@ -18,10 +18,10 @@ type SourceTool = {
   execute?: (args: never) => unknown
 }
 
-/** 書き込みの承認を利用者に求める。`approved` のときだけ実行する。 */
+/** 手動と自動の承認を区別し、成功時の通知を自動承認だけに限る。 */
 export type McpApprover = (
   request: Omit<McpApprovalRequest, 'id' | 'expiresAt'>,
-) => Promise<ApprovalDecision>
+) => Promise<ApprovalDecision | 'auto-approved'>
 
 /** 実行しなかったときに外の AI へ返す理由。 */
 const notRunMessages: Record<Exclude<ApprovalDecision, 'approved'>, string> = {
@@ -79,7 +79,15 @@ const errorResult = (message: string): CallToolResult => ({
  */
 export function createAppMcpServer(
   modules: readonly AppToolModule[],
-  { version, approve }: { version: string; approve?: McpApprover },
+  {
+    version,
+    approve,
+    onAutoApproved,
+  }: {
+    version: string
+    approve?: McpApprover
+    onAutoApproved?: (toolName: string) => void
+  },
 ): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version },
@@ -104,16 +112,20 @@ export function createAppMcpServer(
         },
         async (args: unknown) => {
           try {
+            let autoApproved = false
             if (needsApproval) {
               const decision = await approve!({
                 toolName: tool.name,
                 description: tool.description,
                 args,
               })
-              if (decision !== 'approved') return errorResult(notRunMessages[decision])
+              if (decision === 'auto-approved') autoApproved = true
+              else if (decision !== 'approved') return errorResult(notRunMessages[decision])
             }
 
-            return textResult(await execute(args))
+            const result = await execute(args)
+            if (autoApproved) onAutoApproved?.(tool.name)
+            return textResult(result)
           } catch (error) {
             return errorResult(error instanceof Error ? error.message : String(error))
           }

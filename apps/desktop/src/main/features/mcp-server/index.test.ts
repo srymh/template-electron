@@ -6,10 +6,14 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { todoToolGroup } from '@repo/ai-tools'
+import { createTodoMemoryStorage, createTodoService } from '@repo/todo'
 import type { McpServerContext, McpServerStatus } from '@your-app-name/api/mcp-server'
 
+import { createBridge } from '../../../mcp-bridge/bridge'
 import type { AppRuntime } from '../../app/app-runtime'
 import type { AppToolModule } from '../ai-chat/tools'
+import { createTodoTools } from '../ai-chat/tools/todo'
 import { createMcpServerFeature } from './index'
 import { readMcpSettings, resolveMcpSettingsPath, writeMcpSettings } from './settings'
 
@@ -292,7 +296,7 @@ function writeToolModule(executed: string[]): AppToolModule {
 }
 
 /** トークンを付けてツールを呼び、結果がエラーかを返す。 */
-async function callTool(status: McpServerStatus, name: string) {
+async function callTool(status: McpServerStatus, name: string, args: Record<string, unknown> = {}) {
   const response = await fetch(status.url, {
     method: 'POST',
     headers: {
@@ -304,7 +308,7 @@ async function callTool(status: McpServerStatus, name: string) {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name, arguments: {} },
+      params: { name, arguments: args },
     }),
   })
   const text = await response.text()
@@ -317,6 +321,48 @@ async function callTool(status: McpServerStatus, name: string) {
     : text
   return (JSON.parse(data) as { result: { isError?: boolean } }).result
 }
+
+describe('承認待ちの書き込み', () => {
+  it.each([
+    ['OFF', (context: McpServerContext) => context.setEnabled({ enabled: false })],
+    ['トークンの再発行', (context: McpServerContext) => context.regenerateToken()],
+  ])('%s で承認待ちを取り消し、古い通知への回答を無視する', async (_, change) => {
+    const executed: string[] = []
+    const { context, settingsPath } = await setup(
+      await freePort(),
+      {},
+      { modules: [writeToolModule(executed)] },
+    )
+    await context.setEnabled({ enabled: true })
+    const requested: string[] = []
+    const settled: string[] = []
+    context.onApprovalRequested(({ id }) => requested.push(id))
+    context.onApprovalSettled(({ id }) => settled.push(id))
+    const write = vi.fn()
+    const bridge = createBridge({ readConfig: () => readMcpSettings(settingsPath), fetch, write })
+    const response = bridge.handle(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 42,
+        method: 'tools/call',
+        params: { name: 'createTodo', arguments: {} },
+      }),
+    )
+    await vi.waitFor(() => expect(requested).toHaveLength(1))
+
+    await change(context)
+    const canceled = [...settled]
+    await context.respondApproval({ id: requested[0]!, approved: true })
+    await response
+
+    expect(executed).toEqual([])
+    expect(canceled).toEqual(requested)
+    // 停止時の切断とツールの拒否、どちらでも中継は失敗を一度だけ返す。
+    expect(write).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 42 }))
+    const reply = write.mock.calls[0]![0]
+    expect(reply.error ?? reply.result?.isError).toBeTruthy()
+  })
+})
 
 describe('書き込みの自動承認', () => {
   it('既定は毎回承認で、自動承認できるツールの名前を出す', async () => {
@@ -378,6 +424,26 @@ describe('書き込みの自動承認', () => {
     expect(executed).toEqual(['createTodo'])
     expect(autoApproved).toEqual(['createTodo'])
     expect(requested).toEqual(['mergeTags'])
+  })
+
+  it('自動承認した更新が失敗したときは成功の通知を送らない', async () => {
+    const service = createTodoService({ storage: createTodoMemoryStorage() })
+    const { context } = await setup(
+      await freePort(),
+      {},
+      {
+        modules: [{ group: todoToolGroup, create: () => createTodoTools(async () => service) }],
+      },
+    )
+    await context.setEnabled({ enabled: true })
+    const status = await context.startAutoApprove({ minutes: 15 })
+    const notified = vi.fn()
+    context.onAutoApproved(notified)
+
+    const result = await callTool(status, 'updateTodo', { id: 'missing', title: '更新' })
+
+    expect(result.isError).toBe(true)
+    expect(notified).not.toHaveBeenCalled()
   })
 
   it('知らせる画面が無い間は、自動承認の対象でも実行しない', async () => {

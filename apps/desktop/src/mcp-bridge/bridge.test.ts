@@ -114,6 +114,27 @@ describe('MCP の stdio の中継', () => {
     expect(written[0]!.error.message).toContain('トークンが違います')
   })
 
+  it('応答本文の受信中に切断されたら要求の ID で失敗を返し、通知には返さない', async () => {
+    const write = vi.fn()
+    const bridge = createBridge({
+      readConfig: async () => ({ enabled: true, port: 39_999, token: TOKEN }),
+      fetch: async () =>
+        new Response(
+          new ReadableStream({ start: (stream) => stream.error(new Error('terminated')) }),
+        ),
+      write,
+    })
+
+    await bridge.handle(line(42, 'tools/call'))
+    await bridge.handle(line(undefined, 'notifications/initialized'))
+
+    expect(write).toHaveBeenCalledExactlyOnceWith({
+      jsonrpc: '2.0',
+      id: 42,
+      error: { code: -32_000, message: expect.stringContaining('切断') },
+    })
+  })
+
   it('読めない行には Parse error を返す', async () => {
     // Arrange
     const { bridge, written } = setup(null)

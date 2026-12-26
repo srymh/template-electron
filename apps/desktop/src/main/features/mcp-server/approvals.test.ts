@@ -76,6 +76,22 @@ describe('createApprovalBroker', () => {
     await expect(answer).resolves.toBe('unavailable')
   })
 
+  it('最後の画面が購読をやめたら、回答の行き先を失った要求を断る', async () => {
+    const broker = createApprovalBroker({ timeoutMs: 1000 })
+    const requested = vi.fn()
+    const first = broker.onRequested(requested)
+    const second = broker.onRequested(() => {})
+    const settled = vi.fn()
+    broker.onSettled(settled)
+    const answer = broker.request(input)
+
+    first()
+    expect(settled).not.toHaveBeenCalled()
+    second()
+    expect(settled).toHaveBeenCalledExactlyOnceWith({ id: requested.mock.calls[0]![0].id })
+    await expect(answer).resolves.toBe('unavailable')
+  })
+
   it('アプリの終了時には、待っている求めをすべて断る', async () => {
     // Arrange
     const { broker } = setup()
