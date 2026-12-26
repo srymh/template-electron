@@ -176,6 +176,50 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('aiChat.chatGpt', () => {
+  it('呼び出し元のウィンドウに接続操作を渡し、トークン取得は公開しない', async () => {
+    // Arrange
+    const redirectUri = 'http://127.0.0.1:32123/auth/callback'
+    const authorizationUrl = 'https://auth.openai.com/api/accounts/authorize'
+    const signIn = {
+      clientId: 'client',
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 60_000,
+    }
+    const connection = {
+      prepare: vi.fn(async () => redirectUri),
+      authorize: vi.fn(async () => redirectUri + '?code=code'),
+      cancel: vi.fn(),
+      save: vi.fn(),
+      status: vi.fn(async () => ({ connected: true })),
+      disconnect: vi.fn(),
+      accessToken: vi.fn(),
+    }
+    const contexts = { a: createFakeContext(), b: createFakeContext({ chatGpt: connection }) }
+    const { chatGpt } = getAiChatApi((key: 'a' | 'b') => contexts[key])
+
+    // Act
+    const uri = await chatGpt.prepare('b')()
+    const callback = await chatGpt.authorize('b')(authorizationUrl)
+    await chatGpt.save('b')(signIn)
+    await chatGpt.cancel('b')()
+    const status = await chatGpt.getStatus('b')()
+    await chatGpt.disconnect('b')()
+
+    // Assert
+    expect(uri).toBe(redirectUri)
+    expect(connection.authorize).toHaveBeenCalledWith(authorizationUrl)
+    expect(callback).toBe(redirectUri + '?code=code')
+    expect(connection.save).toHaveBeenCalledWith(signIn)
+    expect(connection.cancel).toHaveBeenCalledOnce()
+    expect(status).toEqual({ connected: true })
+    expect(connection.disconnect).toHaveBeenCalledOnce()
+    expect(chatGpt).not.toHaveProperty('accessToken')
+    expect(connection.accessToken).not.toHaveBeenCalled()
+  })
+})
+
 describe('getAiChatApi に注入したツール構成', () => {
   it('能力を注入した独自 server ツールを実行し、結果をモデルへ返す', async () => {
     // Arrange

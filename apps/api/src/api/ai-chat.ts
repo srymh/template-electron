@@ -38,18 +38,20 @@ export type AiChatContext = {
 // インターフェイス定義
 
 export type AiChatApi = ApiInterface<{
-  /** 保存済み接続を復元したら null、認証が必要なら一時 callback URI を返す。 */
-  prepareChatGpt: () => Promise<string | null>
-  /** 既定ブラウザーで認証を開き、戻り先 URL を返す。 */
-  authorizeChatGpt: (url: string) => Promise<string>
-  /** 待機中の認証を中止する。 */
-  cancelChatGpt: () => Promise<void>
-  /** 検証済みの資格情報を暗号化して保存する。 */
-  saveChatGpt: (signIn: ChatGptSignIn) => Promise<void>
-  /** トークンを含まない接続状態を返す。 */
-  getChatGptStatus: () => Promise<ChatGptStatus>
-  /** このアプリに保存した資格情報を消去する。 */
-  disconnectChatGpt: () => Promise<void>
+  chatGpt: {
+    /** 保存済み接続を復元したら null、認証が必要なら一時 callback URI を返す。 */
+    prepare: () => Promise<string | null>
+    /** 既定ブラウザーで認証を開き、戻り先 URL を返す。 */
+    authorize: (url: string) => Promise<string>
+    /** 待機中の認証を中止する。 */
+    cancel: () => Promise<void>
+    /** 検証済みの資格情報を暗号化して保存する。 */
+    save: (signIn: ChatGptSignIn) => Promise<void>
+    /** トークンを含まない接続状態を返す。 */
+    getStatus: () => Promise<ChatGptStatus>
+    /** このアプリに保存した資格情報を消去する。 */
+    disconnect: () => Promise<void>
+  }
   /** 標準 AG-UI 要求を実行し、id で対応付けた応答を通知する。 */
   chat: (request: ChatRequest & { id: string }) => Promise<void>
   on: {
@@ -123,14 +125,16 @@ export function getAiChatApi<TKey>(
     return chatGpt
   }
   return {
-    prepareChatGpt: (key) => () => connection(key).prepare(),
-    authorizeChatGpt: (key) => (url) => connection(key).authorize(url),
-    cancelChatGpt: (key) => async () => {
-      connection(key).cancel()
+    chatGpt: {
+      prepare: (key) => () => connection(key).prepare(),
+      authorize: (key) => (url) => connection(key).authorize(url),
+      cancel: (key) => async () => {
+        connection(key).cancel()
+      },
+      save: (key) => (signIn) => connection(key).save(signIn),
+      getStatus: (key) => () => connection(key).status(),
+      disconnect: (key) => () => connection(key).disconnect(),
     },
-    saveChatGpt: (key) => (signIn) => connection(key).save(signIn),
-    getChatGptStatus: (key) => () => connection(key).status(),
-    disconnectChatGpt: (key) => () => connection(key).disconnect(),
     chat: createChat(getContext),
     on: {
       chunk: (key) => (listener) => {

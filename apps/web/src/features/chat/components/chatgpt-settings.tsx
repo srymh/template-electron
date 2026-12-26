@@ -17,7 +17,7 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
   const attempt = useRef<AbortController | null>(null)
   const status = useQuery({
     queryKey: statusKey,
-    queryFn: () => aiChat.getChatGptStatus(),
+    queryFn: () => aiChat.chatGpt.getStatus(),
     retry: false,
   })
   const [feedback, show] = useState<{ tone: 'error' | 'success'; text: string } | null>(null)
@@ -32,7 +32,7 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
     mutationFn: async () => {
       const controller = new AbortController()
       attempt.current = controller
-      const redirectUri = await aiChat.prepareChatGpt()
+      const redirectUri = await aiChat.chatGpt.prepare()
       controller.signal.throwIfAborted()
       if (redirectUri === null) return
       try {
@@ -44,16 +44,16 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
             authorizationUrl = url
           },
         })
-        const url = await aiChat.authorizeChatGpt(authorizationUrl)
+        const url = await aiChat.chatGpt.authorize(authorizationUrl)
         const completed = await completeChatGptSignIn({
           url,
           fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
         })
         controller.signal.throwIfAborted()
         if (!completed) throw new Error('ChatGPT のサインインを完了できませんでした')
-        await aiChat.saveChatGpt(completed)
+        await aiChat.chatGpt.save(completed)
       } finally {
-        await aiChat.cancelChatGpt()
+        await aiChat.chatGpt.cancel()
       }
     },
     onSuccess: () => {
@@ -71,14 +71,14 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
   })
   const disconnect = useMutation({
     ...report,
-    mutationFn: () => aiChat.disconnectChatGpt(),
+    mutationFn: () => aiChat.chatGpt.disconnect(),
     onSuccess: () => client.invalidateQueries({ queryKey: statusKey }),
   })
   const cancel = useMutation({
     ...report,
     mutationFn: () => {
       attempt.current?.abort(new Error('ChatGPT のサインインを中止しました'))
-      return aiChat.cancelChatGpt()
+      return aiChat.chatGpt.cancel()
     },
   })
   useEffect(() => {
@@ -87,7 +87,7 @@ export function ChatGptSettings({ onConnected }: { onConnected?: () => void }) {
       mounted.current = false
       if (!attempt.current) return
       attempt.current.abort()
-      void aiChat.cancelChatGpt().catch(() => {})
+      void aiChat.chatGpt.cancel().catch(() => {})
     }
   }, [])
   return (
