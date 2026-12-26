@@ -3,3 +3,61 @@
  * 配色や角丸のトークン（`bg-primary` など）は、取り込む側のアプリが定義する。
  */
 @source '../**/*.{ts,tsx}';
+
+@layer components {
+  .notification-region {
+    position: fixed;
+    /* 上層（popover）の既定の inset: 0 を外してから隅に置く */
+    inset: auto;
+    inset-inline-end: 1rem;
+    bottom: 1rem;
+    width: min(24rem, calc(100vw - 2rem));
+    height: var(--toast-front-height);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .notification-region[data-expanded] {
+    height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 0.5rem);
+  }
+  .notification {
+    --y: calc(var(--toast-index) * -0.5rem);
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: calc(100 - var(--toast-index));
+    overflow: hidden;
+    height: var(--toast-height);
+    translate: var(--toast-swipe-x, 0px) calc(var(--y) + var(--toast-swipe-y, 0px));
+    scale: calc(1 - var(--toast-index) * 0.04);
+    transition-property: translate, scale, opacity, height;
+    transition-duration: 300ms;
+    user-select: none;
+  }
+  .notification:not([data-front], [data-expanded]) {
+    height: var(--toast-front-height);
+  }
+  .notification[data-expanded] {
+    --y: calc(-1 * (var(--toast-offset) + var(--toast-index) * 0.5rem));
+    scale: 1;
+  }
+  .notification[data-starting-style] {
+    transition: none;
+  }
+  .notification[data-starting-style][data-front] {
+    --y: 100%;
+  }
+  .notification:is([data-starting-style]:not([data-front]), [data-ending-style]) {
+    opacity: 0;
+  }
+  .notification[data-swiping] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notification {
+      transition-property: opacity;
+    }
+  }
+}

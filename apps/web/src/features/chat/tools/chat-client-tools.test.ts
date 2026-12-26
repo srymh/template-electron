@@ -11,7 +11,7 @@ import type { FakeResponse } from '@tanstack/ai/testing'
 import { act, fireEvent, render, renderHook } from '@testing-library/react'
 import { z } from 'zod'
 
-import { addKnowledgeToolDef } from '@repo/ai/ollama/tools/definitions'
+import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
 import { aiChatAdapter } from '@repo/ai/react'
 import type { ChatRequest } from '@repo/ai/shared'
 import { clockToolDef } from '@repo/ai/tools/client/definitions'
@@ -59,7 +59,6 @@ function createConnection(tools: TextOptions['tools']) {
     },
     createTools: () => tools,
     getSystemPrompts: () => [],
-    ingestDocument: async () => {},
   }
   const api = getAiChatApi(() => context)
   const requests: Array<ChatRequest> = []
@@ -251,32 +250,32 @@ describe('renderer から宣言する client ツール', () => {
 
 describe('標準 Interrupt による server ツールの承認', () => {
   it.each([true, false])(
-    '承認=%s の判断を IPC 経由で再開し、許可時だけ保存する',
+    '承認=%s の判断を IPC 経由で再開し、許可時だけ実行する',
     async (approved) => {
       // Arrange: UI と server で同じ定義を使い、副作用だけを spy にする
-      const execute = vi.fn(async () => ({ success: true, message: '保存しました' }))
+      const execute = vi.fn(async () => [])
       const { calls } = prepareModel([
-        { toolCalls: [{ id: 'save-1', name: 'addKnowledge', input: { content: '本文' } }] },
+        { toolCalls: [{ id: 'search-1', name: 'webSearch', input: { query: '検索語' } }] },
         { text: '完了' },
       ])
-      const { connection, requests } = createConnection([addKnowledgeToolDef.server(execute)])
+      const { connection, requests } = createConnection([webSearchToolDef.server(execute)])
       const { result } = renderHook(() =>
         useChat({
           connection,
-          tools: [addKnowledgeToolDef] as const,
+          tools: [webSearchToolDef] as const,
           threadId: 'approval-thread',
           forwardedProps: { model: 'gpt-oss:120b-cloud' },
         }),
       )
 
-      // Act: 最初の要求では停止し、まだ保存しない
+      // Act: 最初の要求では停止し、まだ実行しない
       await act(async () => {
-        await result.current.sendMessage('保存して')
+        await result.current.sendMessage('検索して')
       })
       const interrupt = result.current.interrupts.find((item) => item.kind === 'tool-approval')
 
       // Assert
-      expect(interrupt).toMatchObject({ toolCallId: 'save-1', originalArgs: { content: '本文' } })
+      expect(interrupt).toMatchObject({ toolCallId: 'search-1', originalArgs: { query: '検索語' } })
       expect(execute).not.toHaveBeenCalled()
 
       // Act: 標準の bound interrupt へ判断を返す

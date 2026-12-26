@@ -15,7 +15,9 @@
     "postinstall": "install-electron"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "@repo/ai": "workspace:*",
+    "@repo/ai-tools": "workspace:*",
     "@repo/asset-protocol": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/cas": "workspace:*",

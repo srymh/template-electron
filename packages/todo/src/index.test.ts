@@ -71,6 +71,21 @@ describe('todo lib', () => {
     expect(list2.map((t) => t.id)).toEqual(['todo-1'])
   })
 
+  it('同じ ToDo の変更は失敗後も順に処理し、削除後に復活させない', async () => {
+    const todo = createTodoService({ storage: createTodoMemoryStorage() })
+    const { id } = await todo.create({ title: '初稿' })
+    const failed = todo.update(id, { title: '' })
+    const renamed = todo.update(id, { title: '改訂版' })
+    const completed = todo.setCompleted(id, true)
+    const removed = todo.remove(id)
+
+    await expect(failed).rejects.toThrow('タイトルは必須です')
+    await expect(renamed).resolves.toMatchObject({ title: '改訂版' })
+    await expect(completed).resolves.toMatchObject({ title: '改訂版', completed: true })
+    await removed
+    expect(await todo.get(id)).toBeNull()
+  })
+
   it('validates title constraints', async () => {
     const deps = createFixedDeps()
     const storage = createTodoMemoryStorage()

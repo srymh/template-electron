@@ -20,13 +20,13 @@
       "types": "./src/chat/react-adapter/index.ts",
       "import": "./src/chat/react-adapter/index.ts"
     },
-    "./ollama/rag": {
-      "types": "./src/ollama/rag/index.ts",
-      "import": "./src/ollama/rag/index.ts"
-    },
     "./ollama/tools": {
       "types": "./src/ollama/tools/index.ts",
       "import": "./src/ollama/tools/index.ts"
+    },
+    "./openai/tools": {
+      "types": "./src/openai/tools/web-search.ts",
+      "import": "./src/openai/tools/web-search.ts"
     },
     "./tools/client/definitions": {
       "types": "./src/tools/client/definitions.ts",
@@ -36,13 +36,9 @@
       "types": "./src/tools/client/tools.ts",
       "import": "./src/tools/client/tools.ts"
     },
-    "./tools/server/definitions": {
-      "types": "./src/tools/server/definitions.ts",
-      "import": "./src/tools/server/definitions.ts"
-    },
-    "./tools/server": {
-      "types": "./src/tools/server/tools.ts",
-      "import": "./src/tools/server/tools.ts"
+    "./chatgpt": {
+      "types": "./src/chat/chatgpt.ts",
+      "import": "./src/chat/chatgpt.ts"
     },
     "./ollama/tools/definitions": {
       "types": "./src/ollama/tools/definition.ts",
@@ -61,10 +57,8 @@
     "@tanstack/ai": "catalog:",
     "@tanstack/ai-client": "catalog:",
     "@tanstack/ai-ollama": "^1.1.1",
+    "@tanstack/ai-openai": "^1.2.0",
     "ollama": "^0.6.4",
     "zod": "catalog:"
-  },
-  "peerDependencies": {
-    "electron": "^45.3.3"
   }
 }

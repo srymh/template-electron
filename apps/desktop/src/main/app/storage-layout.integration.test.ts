@@ -23,17 +23,11 @@ const electronHost = vi.hoisted(() => ({
   getPath: vi.fn<(name: string) => string>(),
 }))
 vi.mock('electron', () => ({
-  app: { isPackaged: false, getPath: electronHost.getPath },
+  app: { isPackaged: false, getPath: electronHost.getPath, getVersion: () => '0.0.0-test' },
   safeStorage: {
     encryptString: (value: string) => Buffer.from(value),
     decryptString: (encrypted: Buffer) => encrypted.toString(),
   },
-}))
-
-const ragHost = vi.hoisted(() => ({ ingestDocuments: vi.fn() }))
-vi.mock('@repo/ai/ollama/rag', () => ({
-  ingestDocuments: ragHost.ingestDocuments,
-  retrieveRagContext: vi.fn(),
 }))
 
 const cleanups: Array<() => Promise<unknown>> = []
@@ -89,8 +83,6 @@ it('新規起動で各機能の保存先を共有データとElectron固有デ�
   await appRuntime.secretStorage.storeSecret('TEST_KEY', 'secret')
   apiContext.auth.getRuntime().getStatus()
   await apiContext.todo.getService()
-  await apiContext.aiChat.ingestDocument('本文')
-  const ragDbPath = ragHost.ingestDocuments.mock.lastCall?.[1].dbPath
   const storageDemo = getStorageDemoApi(() => apiContext.storageDemo)
   const { url } = await storageDemo.objects.put(undefined)({
     key: 'sample',
@@ -117,7 +109,6 @@ it('新規起動で各機能の保存先を共有データとElectron固有デ�
     path.join('secrets', 'TEST_KEY.enc'),
     'todo.db',
   ])
-  expect(ragDbPath).toBe(path.join(storageRoot, 'electron', 'sample-rag.db'))
   expect(content).toBe('hello')
 })
 

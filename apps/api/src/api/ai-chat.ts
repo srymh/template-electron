@@ -2,14 +2,9 @@ import type { StreamChunk, TextOptions } from '@tanstack/ai'
 
 import { chat } from '@repo/ai/chat'
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
-import {
-  attachAiChatListener,
-  clearAiChatSession,
-  markAiChatSessionCompleted,
-  markAiChatSessionRunning,
-  prepareAiChatSessionForChat,
-} from '@repo/ai/chat/session'
+import { clearAiChatSession, ensureAiChatSession } from '@repo/ai/chat/session'
 import type { AiChatSession } from '@repo/ai/chat/session'
+import type { ChatGptSignIn, ChatGptStatus, Model } from '@repo/ai/shared'
 import type { AddListener, ApiInterface, WithCallerKey, WithCallerKeyApi } from '@repo/ipc'
 
 // -----------------------------------------------------------------------------
@@ -20,23 +15,45 @@ export type AIChatApiKey = typeof AI_CHAT_API_KEY
 
 /** window ごとのセッションと、要求ごとに評価するツール構成の注入契約。 */
 export type AiChatContext = {
+  /** Electron ホストが注入する ChatGPT 接続。 */
+  chatGpt?: {
+    /** 利用者の操作後に保存済み接続を復元する。認証が必要なら callback URI を返す。 */
+    prepare: () => Promise<string | null>
+    authorize: (url: string) => Promise<string>
+    cancel: () => void
+    save: (signIn: ChatGptSignIn) => Promise<void>
+    status: () => Promise<ChatGptStatus>
+    disconnect: () => Promise<void>
+    accessToken: () => Promise<string>
+  }
   getAiChatSession: () => AiChatSession | null
   setAiChatSession: (session: AiChatSession | null) => void
   /** 要求ごとに評価し、その要求でモデルへ渡すツール一覧を返す。 */
-  createTools: () => TextOptions['tools'] | Promise<TextOptions['tools']>
+  createTools: (model: Model) => TextOptions['tools'] | Promise<TextOptions['tools']>
   /** 要求開始時に評価し、その要求で使うシステムプロンプトを返す。 */
   getSystemPrompts: () => string[]
-  /** 添付文書の本文を取り込む。 */
-  ingestDocument: (text: string) => Promise<void>
 }
 
 // -----------------------------------------------------------------------------
 // インターフェイス定義
 
 export type AiChatApi = ApiInterface<{
+  chatGpt: {
+    /** 保存済み接続を復元したら null、認証が必要なら一時 callback URI を返す。 */
+    prepare: () => Promise<string | null>
+    /** 既定ブラウザーで認証を開き、戻り先 URL を返す。 */
+    authorize: (url: string) => Promise<string>
+    /** 待機中の認証を中止する。 */
+    cancel: () => Promise<void>
+    /** 検証済みの資格情報を暗号化して保存する。 */
+    save: (signIn: ChatGptSignIn) => Promise<void>
+    /** トークンを含まない接続状態を返す。 */
+    getStatus: () => Promise<ChatGptStatus>
+    /** このアプリに保存した資格情報を消去する。 */
+    disconnect: () => Promise<void>
+  }
   /** 標準 AG-UI 要求を実行し、id で対応付けた応答を通知する。 */
   chat: (request: ChatRequest & { id: string }) => Promise<void>
-  ingestDocument: (text: string) => Promise<void>
   on: {
     chunk: AddListener<ChatResponse>
   }
@@ -56,8 +73,7 @@ const createChat =
       getSession: getAiChatSession,
       setSession: setAiChatSession,
     }
-    const session = prepareAiChatSessionForChat(sessionStore)
-    markAiChatSessionRunning(session)
+    const session = ensureAiChatSession(sessionStore)
 
     let settled = false
 
@@ -68,8 +84,6 @@ const createChat =
       if (settled) return
       settled = true
       session.queue.push({ type: 'done', id })
-      markAiChatSessionCompleted(session)
-      session.queue.close()
     }
     const sendError = (error: unknown) => {
       if (settled) return
@@ -79,8 +93,6 @@ const createChat =
         id,
         error: error instanceof Error ? error.message : String(error),
       })
-      markAiChatSessionCompleted(session)
-      session.queue.close()
     }
 
     try {
@@ -91,6 +103,7 @@ const createChat =
         onError: sendError,
         createTools,
         systemPrompts: getSystemPrompts(),
+        getChatGptAccessToken: getContext(key).chatGpt?.accessToken,
       })
     } catch (error) {
       console.error(`${new Date().toISOString()} Error in AiChatApi chat:`, error)
@@ -106,11 +119,23 @@ const createChat =
 export function getAiChatApi<TKey>(
   getContext: (key: TKey) => AiChatContext,
 ): WithCallerKeyApi<AiChatApi, TKey> {
+  const connection = (key: TKey) => {
+    const chatGpt = getContext(key).chatGpt
+    if (!chatGpt) throw new Error('ChatGPT 接続は Electron 版で利用できます')
+    return chatGpt
+  }
   return {
-    chat: createChat(getContext),
-    ingestDocument: (key) => async (text: string) => {
-      await getContext(key).ingestDocument(text)
+    chatGpt: {
+      prepare: (key) => () => connection(key).prepare(),
+      authorize: (key) => (url) => connection(key).authorize(url),
+      cancel: (key) => async () => {
+        connection(key).cancel()
+      },
+      save: (key) => (signIn) => connection(key).save(signIn),
+      getStatus: (key) => () => connection(key).status(),
+      disconnect: (key) => () => connection(key).disconnect(),
     },
+    chat: createChat(getContext),
     on: {
       chunk: (key) => (listener) => {
         const { getAiChatSession, setAiChatSession } = getContext(key)
@@ -118,7 +143,7 @@ export function getAiChatApi<TKey>(
           getSession: getAiChatSession,
           setSession: setAiChatSession,
         }
-        const session = attachAiChatListener(sessionStore)
+        const session = ensureAiChatSession(sessionStore)
 
         ;(async () => {
           for (;;) {

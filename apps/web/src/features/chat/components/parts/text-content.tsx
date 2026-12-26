@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ComponentProps } from 'react'
 
 import type { TextPart } from '@tanstack/ai-client'
@@ -7,17 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import type { ExtraProps } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog'
+import { ConfirmDialog } from '@repo/ui-next/components/confirm-dialog'
 
 import { isChatAttachmentTextPart } from '../../hooks/use-chat-attachment'
 import type { ChatAttachmentMetadata } from '../../hooks/use-chat-attachment'
@@ -80,42 +69,30 @@ function MarkdownContentView({ content }: { content: string }) {
 }
 
 /** 外部 URL を確認ダイアログで提示し、承認されたときに開く。 */
-function MarkdownLink({ href, node: _node, ...props }: ComponentProps<'a'> & ExtraProps) {
-  const [open, setOpen] = useState(false)
+function MarkdownLink({ href, children }: ComponentProps<'a'> & ExtraProps) {
   const safeHref = toSafeExternalHref(href)
 
   if (!safeHref) {
-    return <span className="text-muted-foreground underline underline-offset-4" {...props} />
+    return <span className="text-muted-foreground underline underline-offset-4">{children}</span>
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        nativeButton={false}
-        render={<span className="cursor-pointer underline underline-offset-4" {...props} />}
-      />
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>外部リンクにアクセスしようとしています</AlertDialogTitle>
-          <AlertDialogDescription className="overflow-auto">
-            本当にアクセスしますか？
-            <br />
-            {href}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              setOpen(false)
-              window.open(safeHref, '_blank', 'noopener,noreferrer')
-            }}
-          >
-            アクセス
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      trigger={children}
+      triggerRender={<span />}
+      triggerClassName="cursor-pointer underline underline-offset-4"
+      title="外部リンクにアクセスしようとしています"
+      description={
+        <>
+          本当にアクセスしますか？
+          <br />
+          {href}
+        </>
+      }
+      confirmLabel="アクセス"
+      agentConfirm={`外部のページ ${safeHref} を開きます`}
+      onConfirm={() => window.open(safeHref, '_blank', 'noopener,noreferrer')}
+    />
   )
 }
 

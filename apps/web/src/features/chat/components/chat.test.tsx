@@ -3,14 +3,15 @@ import { chat, chatParamsFromRequestBody, EventType } from '@tanstack/ai'
 import type { StreamChunk } from '@tanstack/ai'
 import { fakeText } from '@tanstack/ai/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createAgent } from '@ui-sdk/react/agent'
 
 import type { ChatRequest, ChatResponse } from '@repo/ai/chat'
-import { addKnowledgeToolDef } from '@repo/ai/ollama/tools/definitions'
+import { webSearchToolDef } from '@repo/ai/ollama/tools/definitions'
 
 import { Chat } from './chat'
 import { useChatModel } from './chat-context'
 import { ChatHost } from './chat-host'
-import { ChatSessionProvider, useChatSession } from './chat-session-provider'
+import { useChatSession } from './chat-session-provider'
 
 const transport = vi.hoisted(() => ({
   chat: vi.fn<(request: ChatRequest & { id: string }) => Promise<void>>(),
@@ -61,19 +62,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** ダイアログの開閉を再現し、Provider は維持したまま画面を着脱する。 */
+/** ウィンドウの開閉を再現し、Host は維持したまま画面を着脱する。 */
 function ChatView({ visible = true }: { visible?: boolean }) {
   return (
-    <ChatSessionProvider>
+    <ChatHost>
       <SessionControls />
-      {visible && <Chat selectedModel="gpt-oss:20b" setSelectedModel={() => {}} />}
-    </ChatSessionProvider>
+      {visible && <Chat />}
+    </ChatHost>
   )
 }
 
 /** 公開された添付操作と送信状態をテストから観測する。 */
 function SessionControls() {
-  const { composer, isLoading, resuming } = useChatSession()
+  const session = useChatSession()
+  if (!session) return null
+  const { composer, isLoading, resuming } = session
   return (
     <>
       <button onClick={composer.selectAttachment}>テスト添付</button>
@@ -115,13 +118,27 @@ function finish(request: ChatRequest & { id: string }) {
   for (const listener of transport.listeners) listener({ type: 'done', id: request.id })
 }
 
+/** 要求への応答として、1 つの文を届けて完了する。 */
+function reply(request: ChatRequest & { id: string }, content: string) {
+  const messageId = `answer-${request.id}`
+  emit(request, { type: EventType.TEXT_MESSAGE_START, messageId, role: 'assistant', timestamp: 2 })
+  emit(request, {
+    type: EventType.TEXT_MESSAGE_CONTENT,
+    messageId,
+    delta: content,
+    timestamp: 2,
+  })
+  emit(request, { type: EventType.TEXT_MESSAGE_END, messageId, timestamp: 2 })
+  finish(request)
+}
+
 /**
  * 入力済みの下書きを添付付きで送信し、IPC へ届くまで待つ。
  * @param container - チャットを描画した領域
  * @returns 最初の送信要求
  */
 async function sendAttachedDraft(container: HTMLElement) {
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: '送信する本文' } })
+  fireEvent.input(screen.getByRole('textbox'), { target: { value: '送信する本文' } })
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'テスト添付' }))
   })
@@ -193,7 +210,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     },
   )
 
-  it('ダイアログを開き直しても、古い要求の完了が新しい下書きを消さない', async () => {
+  it('ウィンドウを開き直しても、古い要求の完了が新しい下書きを消さない', async () => {
     // Arrange
     const { container, rerender } = render(<ChatView />)
     const request = await sendAttachedDraft(container)
@@ -201,7 +218,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     rerender(<ChatView />)
 
     // Act: 完了直前に編集された下書きも、古い完了処理の対象にしない。
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
     await act(async () => {
       finish(request)
     })
@@ -220,7 +237,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
     const request = await sendAttachedDraft(container)
     rerender(<ChatView visible={false} />)
     rerender(<ChatView />)
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '新しい下書き' } })
 
     // Act
     await act(async () => {
@@ -243,7 +260,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       // Arrange: 初回は本物のエンジンから承認 Interrupt を生成する。
       const adapter = fakeText()
       adapter.setResponses([
-        { toolCalls: [{ id: 'save-1', name: 'addKnowledge', input: { content: '本文' } }] },
+        { toolCalls: [{ id: 'search-1', name: 'webSearch', input: { query: '検索語' } }] },
       ])
       transport.chat.mockImplementationOnce(async (request) => {
         const params = await chatParamsFromRequestBody(request)
@@ -252,9 +269,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
           messages: params.messages,
           threadId: params.threadId,
           runId: params.runId,
-          tools: [
-            addKnowledgeToolDef.server(async () => ({ success: true, message: '保存しました' })),
-          ],
+          tools: [webSearchToolDef.server(async () => [])],
         }))
           emit(request, chunk)
         for (const listener of transport.listeners) listener({ type: 'done', id: request.id })
@@ -264,7 +279,7 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: '承認' })).toBeTruthy())
 
       // Act: disabled のフォームへの直接送信でも承認待ちの下書きを守る。
-      fireEvent.change(screen.getByRole('textbox'), { target: { value: '承認待ちの下書き' } })
+      fireEvent.input(screen.getByRole('textbox'), { target: { value: '承認待ちの下書き' } })
       fireEvent.submit(container.querySelector('form')!)
       fireEvent.keyDown(container.querySelector('form')!, { key: 'Enter', ctrlKey: true })
       await act(async () => {
@@ -289,6 +304,85 @@ describe('実 SDK と IPC adapter による下書きの寿命', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     },
   )
+
+  it('生成中に別の会話を始めても、応答はそれぞれの会話に届く', async () => {
+    // Arrange
+    const { container } = render(<ChatView />)
+    const first = await sendAttachedDraft(container)
+
+    // Act: 1 つ目の生成中に 2 つ目を始め、2 つ目を先に終える
+    fireEvent.click(screen.getByRole('button', { name: '新しい会話を始める' }))
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '2 つ目の質問' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(transport.chat).toHaveBeenCalledTimes(2))
+    const second = transport.chat.mock.calls[1]![0]
+    await act(async () => {
+      reply(second, '2 つ目の回答')
+      reply(first, '1 つ目の回答')
+    })
+    await waitFor(() => expect(screen.queryByText('2 つ目の回答')).toBeTruthy())
+    const leaked = screen.queryByText('1 つ目の回答')
+    fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+    fireEvent.click(await screen.findByRole('button', { name: '閉じて消す' }))
+
+    // Assert
+    expect(leaked).toBeNull()
+    await waitFor(() => expect(screen.queryByText('1 つ目の回答')).toBeTruthy())
+    expect(screen.queryByText('2 つ目の回答')).toBeNull()
+  })
+
+  it.each(['本文', '添付'])(
+    '%s だけの下書きを新規会話で再利用せず、削除前に確認する',
+    async (kind) => {
+      const { container } = render(<ChatView />)
+      if (kind === '本文') {
+        fireEvent.input(screen.getByRole('textbox'), { target: { value: '未送信' } })
+      } else {
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'テスト添付' }))
+        })
+      }
+
+      fireEvent.click(screen.getByRole('button', { name: '新しい会話を始める' }))
+      expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
+      expect(container.querySelector('form')!.textContent).not.toContain('draft.txt')
+
+      // 空の会話を閉じて、もとの下書きに戻る。
+      const close = () => fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+      close()
+      close()
+      fireEvent.click(await screen.findByRole('button', { name: 'キャンセル' }))
+      if (kind === '本文') {
+        expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('未送信')
+      } else {
+        expect(screen.getByText('draft.txt')).toBeTruthy()
+      }
+      expect(transport.chat).not.toHaveBeenCalled()
+    },
+  )
+
+  it('下書きを消す操作はエージェントにも確認を求める', async () => {
+    let allowed = false
+    const agent = createAgent({ allow: (step) => !step.confirm || allowed })
+    render(<ChatView />)
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: '未送信' } })
+    fireEvent.click(screen.getByRole('button', { name: 'この会話を閉じる' }))
+    await screen.findByRole('button', { name: '閉じて消す' })
+    const remove = () =>
+      act(() =>
+        agent.act({
+          steps: [{ ref: '会話を閉じる', action: 'press', args: ['閉じて消す'] }],
+        }),
+      )
+    const denied = await remove()
+    expect(denied.ok).toBe(false)
+    expect(denied.error?.message).toContain('内容を消します')
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('未送信')
+    allowed = true
+    const result = await remove()
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
+  })
 
   it('Host の初期モデルにローカル gpt-oss:20b を選ぶ', () => {
     // Arrange / Act

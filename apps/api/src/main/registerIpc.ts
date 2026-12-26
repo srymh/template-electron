@@ -9,6 +9,8 @@ import { AUTH_API_KEY, getAuthApi } from '../api/auth'
 import type { AuthContext } from '../api/auth'
 import { FS_API_KEY, getFileSystemApi } from '../api/fs'
 import type { FileSystemContext } from '../api/fs'
+import { MCP_SERVER_API_KEY, getMcpServerApi } from '../api/mcp-server'
+import type { McpServerContext } from '../api/mcp-server'
 import { SECRET_API_KEY, getSecretApi } from '../api/secret'
 import type { SecretContext } from '../api/secret'
 import { STORAGE_DEMO_API_KEY, getStorageDemoApi } from '../api/storage-demo'
@@ -28,6 +30,7 @@ export type Context = {
   [WEB_API_KEY]: WebContext
   [SECRET_API_KEY]: SecretContext
   [TODO_API_KEY]: TodoContext
+  [MCP_SERVER_API_KEY]: McpServerContext
   [STORAGE_DEMO_API_KEY]: StorageDemoContext
 }
 
@@ -40,6 +43,7 @@ export const registerIpc = createRegisterIpc<ElectronMainApi, Context>(
     const auth = getAuthApi((wc: WebContents) => getContext(wc)[AUTH_API_KEY])
     const secret = getSecretApi((wc: WebContents) => getContext(wc)[SECRET_API_KEY])
     const todo = getTodoApi((wc: WebContents) => getContext(wc)[TODO_API_KEY])
+    const mcpServer = getMcpServerApi((wc: WebContents) => getContext(wc)[MCP_SERVER_API_KEY])
     const storageDemo = getStorageDemoApi((wc: WebContents) => getContext(wc)[STORAGE_DEMO_API_KEY])
 
     // prettier-ignore
@@ -76,8 +80,13 @@ export const registerIpc = createRegisterIpc<ElectronMainApi, Context>(
         type: 'event',
         addEventListener: web.on.fullScreenChanged,
       },
+      'aiChat.chatGpt.prepare': { type: 'invoke', method: aiChat.chatGpt.prepare },
+      'aiChat.chatGpt.authorize': { type: 'invoke', method: aiChat.chatGpt.authorize },
+      'aiChat.chatGpt.cancel': { type: 'invoke', method: aiChat.chatGpt.cancel },
+      'aiChat.chatGpt.save': { type: 'invoke', method: aiChat.chatGpt.save },
+      'aiChat.chatGpt.getStatus': { type: 'invoke', method: aiChat.chatGpt.getStatus },
+      'aiChat.chatGpt.disconnect': { type: 'invoke', method: aiChat.chatGpt.disconnect },
       'aiChat.chat': { type: 'invoke', method: aiChat.chat },
-      'aiChat.ingestDocument': { type: 'invoke', method: aiChat.ingestDocument },
       'aiChat.on.chunk': { type: 'event', addEventListener: aiChat.on.chunk },
       'auth.getStatus': { type: 'invoke', method: auth.getStatus },
       'auth.login': { type: 'invoke', method: auth.login },
@@ -91,6 +100,20 @@ export const registerIpc = createRegisterIpc<ElectronMainApi, Context>(
       'todo.update': { type: 'invoke', method: todo.update },
       'todo.setCompleted': { type: 'invoke', method: todo.setCompleted },
       'todo.remove': { type: 'invoke', method: todo.remove },
+      'todo.on.changed': { type: 'event', addEventListener: todo.on.changed },
+
+      /* Mcp Server Api */
+      'mcpServer.getStatus': { type: 'invoke', method: mcpServer.getStatus },
+      'mcpServer.setEnabled': { type: 'invoke', method: mcpServer.setEnabled },
+      'mcpServer.regenerateToken': { type: 'invoke', method: mcpServer.regenerateToken },
+      'mcpServer.setTokenLifetime': { type: 'invoke', method: mcpServer.setTokenLifetime },
+      'mcpServer.respondApproval': { type: 'invoke', method: mcpServer.respondApproval },
+      'mcpServer.startAutoApprove': { type: 'invoke', method: mcpServer.startAutoApprove },
+      'mcpServer.stopAutoApprove': { type: 'invoke', method: mcpServer.stopAutoApprove },
+      'mcpServer.on.statusChanged': { type: 'event', addEventListener: mcpServer.on.statusChanged },
+      'mcpServer.on.approvalRequested': { type: 'event', addEventListener: mcpServer.on.approvalRequested },
+      'mcpServer.on.approvalSettled': { type: 'event', addEventListener: mcpServer.on.approvalSettled },
+      'mcpServer.on.autoApproved': { type: 'event', addEventListener: mcpServer.on.autoApproved },
 
       /* Storage Demo Api */
       'storageDemo.objects.list': { type: 'invoke', method: storageDemo.objects.list },

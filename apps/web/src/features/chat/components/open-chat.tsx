@@ -7,10 +7,10 @@ import {
   useSidebar,
 } from '@repo/ui/components/sidebar'
 
-import { useChatDialog } from './chat-context'
+import { useChatWindow } from './chat-context'
 
 export function OpenChat() {
-  const { setOpen } = useChatDialog()
+  const { setOpen } = useChatWindow()
   const { isMobile, setOpenMobile } = useSidebar()
 
   const handleOpen = () => {

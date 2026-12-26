@@ -1,4 +1,4 @@
-import type { ApiInterface, WithCallerKeyApi } from '@repo/ipc'
+import type { AddListener, ApiInterface, WithCallerKeyApi } from '@repo/ipc'
 import type { TodoCreateInput, TodoItem, TodoService, TodoUpdateInput } from '@repo/todo'
 
 // -----------------------------------------------------------------------------
@@ -9,6 +9,8 @@ export type TodoApiKey = typeof TODO_API_KEY
 
 export type TodoContext = {
   getService: () => Promise<TodoService>
+  /** ToDo が作成・更新・削除された（AI のツールによるものも含む） */
+  onChanged: AddListener<void>
 }
 
 // -----------------------------------------------------------------------------
@@ -21,6 +23,9 @@ export type TodoApi = ApiInterface<{
   update: (options: { id: string; patch: TodoUpdateInput }) => Promise<TodoItem>
   setCompleted: (options: { id: string; completed: boolean }) => Promise<TodoItem>
   remove: (options: { id: string }) => Promise<void>
+  on: {
+    changed: AddListener<void>
+  }
 }>
 
 // -----------------------------------------------------------------------------
@@ -44,5 +49,8 @@ export function getTodoApi<TKey>(
     setCompleted: (key) => async (options) =>
       (await getService(key)).setCompleted(options.id, options.completed),
     remove: (key) => async (options) => (await getService(key)).remove(options.id),
+    on: {
+      changed: (key) => (listener) => getContext(key).onChanged(listener),
+    },
   }
 }

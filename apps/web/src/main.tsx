@@ -3,6 +3,7 @@ import { StrictMode, useEffect, useRef } from 'react'
 import { RouterProvider, createHashHistory, createRouter } from '@tanstack/react-router'
 import ReactDOM from 'react-dom/client'
 
+import { NotificationRegion } from '@repo/ui-next/components/notifications'
 import { Toaster } from '@repo/ui/components/toast'
 import { TooltipProvider } from '@repo/ui/components/tooltip'
 
@@ -90,6 +91,7 @@ if (rootElement && !rootElement.innerHTML) {
           </DevToolsProvider>
         </TooltipProvider>
         <Toaster />
+        <NotificationRegion />
       </ThemeProvider>
     </StrictMode>,
   )

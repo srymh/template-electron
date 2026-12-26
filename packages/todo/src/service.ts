@@ -4,11 +4,13 @@ import { TodoCreateInputSchema, TodoItemSchema, TodoUpdateInputSchema } from './
 import type { TodoCreateInput, TodoItem, TodoUpdateInput } from './schema'
 import type { TodoStorage } from './storage'
 
+type TodoPatch = TodoUpdateInput | ((current: Readonly<TodoItem>) => TodoUpdateInput)
+
 export type TodoService = {
   list: () => Promise<TodoItem[]>
   get: (id: string) => Promise<TodoItem | null>
   create: (input: TodoCreateInput) => Promise<TodoItem>
-  update: (id: string, patch: TodoUpdateInput) => Promise<TodoItem>
+  update: (id: string, patch: TodoPatch) => Promise<TodoItem>
   setCompleted: (id: string, completed: boolean) => Promise<TodoItem>
   remove: (id: string) => Promise<void>
 }
@@ -57,6 +59,30 @@ export function createTodoService(options: CreateTodoServiceOptions): TodoServic
   const randomUUID = options.randomUUID ?? getDefaultRandomUUID()
   const storage = options.storage
 
+  // 同じ ToDo だけ、最新値の読み取りから保存・削除までを呼び出し順に処理する。
+  const writes = new Map<string, Promise<void>>()
+  const enqueue = <T>(id: string, write: () => Promise<T>): Promise<T> => {
+    const result = (writes.get(id) ?? Promise.resolve()).then(write)
+    const done = () => {
+      if (writes.get(id) === tail) writes.delete(id)
+    }
+    const tail = result.then(done, done)
+    writes.set(id, tail)
+    return result
+  }
+
+  const change = (
+    id: string,
+    patch: (item: TodoItem) => TodoUpdateInput | { completed: boolean },
+  ) =>
+    enqueue(id, async () => {
+      const existing = await storage.get(id)
+      if (!existing) throw new Error(`ToDo が見つかりません: ${id}`)
+      const next = TodoItemSchema.parse({ ...existing, ...patch(existing), updatedAt: now() })
+      await storage.upsert(next)
+      return next
+    })
+
   return {
     /** 全件取得 */
     async list(): Promise<TodoItem[]> {
@@ -90,50 +116,24 @@ export function createTodoService(options: CreateTodoServiceOptions): TodoServic
       return validated
     },
 
-    /** title/description を更新 */
-    async update(id: string, patch: TodoUpdateInput): Promise<TodoItem> {
-      const existing = await storage.get(id)
-      if (!existing) {
-        throw new Error('Todo not found')
-      }
-
-      const parsed = TodoUpdateInputSchema.safeParse(patch)
-      if (!parsed.success) {
-        throw new Error(formatZodError(parsed.error))
-      }
-
-      const next: TodoItem = {
-        ...existing,
-        ...parsed.data,
-        updatedAt: now(),
-      }
-
-      const validated = TodoItemSchema.parse(next)
-      await storage.upsert(validated)
-      return validated
+    update(id, patch) {
+      return change(id, (current) => {
+        const parsed = TodoUpdateInputSchema.safeParse(
+          typeof patch === 'function' ? patch(current) : patch,
+        )
+        if (!parsed.success) throw new Error(formatZodError(parsed.error))
+        return parsed.data
+      })
     },
 
     /** completed を更新 */
-    async setCompleted(id: string, completed: boolean): Promise<TodoItem> {
-      const existing = await storage.get(id)
-      if (!existing) {
-        throw new Error('Todo not found')
-      }
-
-      const next: TodoItem = {
-        ...existing,
-        completed,
-        updatedAt: now(),
-      }
-
-      const validated = TodoItemSchema.parse(next)
-      await storage.upsert(validated)
-      return validated
+    setCompleted(id, completed) {
+      return change(id, () => ({ completed }))
     },
 
     /** 削除 */
-    async remove(id: string): Promise<void> {
-      await storage.delete(id)
+    remove(id) {
+      return enqueue(id, () => storage.delete(id))
     },
   }
 }

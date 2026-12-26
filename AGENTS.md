@@ -36,9 +36,9 @@ Before editing files for a substantial task:
 
 ### AI チャット
 
-- ツール・プロンプト・文書取り込みは desktop が注入し、`apps/api` は特定のツール・secret・保存先を知らない。
+- ツール・プロンプトは desktop が注入し、`apps/api` は特定のツール・secret・保存先を知らない。
 - 通信は標準 AG-UI に合わせる。会話と承認待ちは永続化しない。
-- 既知の不足: 購読を解除しても main のモデル実行は止まらない。`ingestDocument` は保存に失敗しても reject しない。client ツールは定義と実装の2か所に登録が要り、漏れても型では検出できない。
+- 既知の不足: 購読を解除しても main のモデル実行は止まらない。client ツールは定義と実装の2か所に登録が要り、漏れても型では検出できない。
 
 ### 共通 DataTable（`apps/web/src/components/data-table`）
 

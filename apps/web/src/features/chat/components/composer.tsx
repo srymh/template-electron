@@ -1,23 +1,11 @@
 import React from 'react'
 
 import type { ChatClientState } from '@tanstack/ai-client'
-import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon, BookIcon } from 'lucide-react'
+import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon } from 'lucide-react'
 
-import { Button } from '@repo/ui/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu'
-import { Field, FieldError } from '@repo/ui/components/field'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from '@repo/ui/components/input-group'
+import { Button, buttonClass } from '@repo/ui-next/components/button'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@repo/ui-next/components/menu'
+import { Textarea } from '@repo/ui-next/components/textarea'
 
 import type { ChatAttachment } from '../hooks/use-chat-attachment'
 import { formatBytes } from '../utils/format-bytes'
@@ -44,7 +32,7 @@ export function Composer({
 
   return (
     <form onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
-      <Field>{children}</Field>
+      <div className="flex w-full flex-col gap-2">{children}</div>
     </form>
   )
 }
@@ -63,7 +51,13 @@ export function ComposerAttachmentPreview({
       <FileTextIcon className="size-3.5 shrink-0" />
       <span className="truncate">{attachment.name}</span>
       <span className="shrink-0">{formatBytes(attachment.size)}</span>
-      <Button type="button" variant="ghost" size="icon-xs" className="ml-auto" onClick={onClear}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="ml-auto"
+        onClick={onClear}
+        aria-label="添付を外す"
+      >
         <XIcon />
       </Button>
     </div>
@@ -73,11 +67,19 @@ export function ComposerAttachmentPreview({
 export function ComposerAttachmentError({ error }: { error: string | null }) {
   if (!error) return null
 
-  return <FieldError>{error}</FieldError>
+  return (
+    <p role="alert" className="text-destructive text-xs/relaxed">
+      {error}
+    </p>
+  )
 }
 
 export function ComposerInputGroup({ children }: { children: React.ReactNode }) {
-  return <InputGroup>{children}</InputGroup>
+  return (
+    <div className="border-input bg-input/20 has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-ring/30 dark:bg-input/30 flex w-full min-w-0 flex-col items-center rounded-md border transition-colors has-[textarea:focus-visible]:ring-2">
+      {children}
+    </div>
+  )
 }
 
 export function ComposerTextarea({
@@ -92,11 +94,12 @@ export function ComposerTextarea({
   onValueChange: (value: string) => void
 }) {
   return (
-    <InputGroupTextarea
+    <Textarea
+      aria-label="メッセージ"
       placeholder={getComposerPlaceholder(status)}
-      className="max-h-[200px] min-h-[120px]"
+      className="max-h-[200px] min-h-[120px] flex-1 rounded-none border-0 bg-transparent focus-visible:ring-0 dark:bg-transparent"
       value={value}
-      onChange={(e) => onValueChange(e.target.value)}
+      onValueChange={(next) => onValueChange(next)}
       disabled={disabled}
     />
   )
@@ -104,23 +107,21 @@ export function ComposerTextarea({
 
 export function ComposerActions({ children }: { children: React.ReactNode }) {
   return (
-    <InputGroupAddon align="block-end" className="justify-between">
+    <div className="text-muted-foreground flex w-full items-center justify-between gap-1 p-2">
       {children}
-    </InputGroupAddon>
+    </div>
   )
 }
 
-/** チャット入力欄の添付と知識保存のメニューを表示する。 */
+/** チャット入力欄の添付メニューを表示する。 */
 export function ComposerAddMenu({ children }: { children: React.ReactNode }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<InputGroupButton variant="outline" size="sm" type="button" />}>
-        <PlusIcon className="fill-primary-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56">
-        <DropdownMenuGroup>{children}</DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Menu>
+      <MenuTrigger aria-label="追加" className={buttonClass({ variant: 'outline' })}>
+        <PlusIcon />
+      </MenuTrigger>
+      <MenuContent className="w-56">{children}</MenuContent>
+    </Menu>
   )
 }
 
@@ -132,25 +133,10 @@ export function ComposerAttachTextFileItem({
   onClick: () => void
 }) {
   return (
-    <DropdownMenuItem role="button" disabled={disabled} onClick={onClick}>
-      <FileTextIcon className="fill-primary-foreground" />
+    <MenuItem value="attach-file" disabled={disabled} onSelect={() => onClick()}>
+      <FileTextIcon />
       ファイルを添付
-    </DropdownMenuItem>
-  )
-}
-
-export function ComposerSaveKnowledgeItem({
-  disabled,
-  onClick,
-}: {
-  disabled: boolean
-  onClick: () => void
-}) {
-  return (
-    <DropdownMenuItem role="button" disabled={disabled} onClick={onClick}>
-      <BookIcon className="fill-primary-foreground" />
-      知識に保存
-    </DropdownMenuItem>
+    </MenuItem>
   )
 }
 
@@ -162,9 +148,9 @@ export function ComposerSendButton({
   isLoading: boolean
 }) {
   return (
-    <InputGroupButton variant="default" size="sm" type="submit" disabled={disabled}>
+    <Button type="submit" disabled={disabled} aria-label={isLoading ? '停止' : '送信'}>
       {isLoading ? <SquareIcon className="fill-primary-foreground" /> : <ArrowUpIcon />}
-    </InputGroupButton>
+    </Button>
   )
 }
 

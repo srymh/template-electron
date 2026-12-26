@@ -25,7 +25,8 @@ export default defineConfig(({ mode }) => {
           },
         },
         preload: {
-          entry: 'src/preload/index.ts',
+          // MCP の stdio の中継も、Node で動く CJS として同じ仕組みで出す（main の入口は 1 つしか持てないため）
+          entry: { index: 'src/preload/index.ts', 'mcp-bridge': 'src/mcp-bridge/main.ts' },
           vite: {
             build: {
               sourcemap: sourcemap ? 'inline' : false,

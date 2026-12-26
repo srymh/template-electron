@@ -47,8 +47,15 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
         },
       },
       aiChat: {
+        chatGpt: {
+          prepare: useChannelAsInvoke('aiChat.chatGpt.prepare'),
+          authorize: useChannelAsInvoke('aiChat.chatGpt.authorize'),
+          cancel: useChannelAsInvoke('aiChat.chatGpt.cancel'),
+          save: useChannelAsInvoke('aiChat.chatGpt.save'),
+          getStatus: useChannelAsInvoke('aiChat.chatGpt.getStatus'),
+          disconnect: useChannelAsInvoke('aiChat.chatGpt.disconnect'),
+        },
         chat: useChannelAsInvoke('aiChat.chat'),
-        ingestDocument: useChannelAsInvoke('aiChat.ingestDocument'),
         on: {
           chunk: useChannelAsEvent('aiChat.on.chunk'),
         },
@@ -61,6 +68,21 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
       secret: {
         setSecret: useChannelAsInvoke('secret.setSecret'),
       },
+      mcpServer: {
+        getStatus: useChannelAsInvoke('mcpServer.getStatus'),
+        setEnabled: useChannelAsInvoke('mcpServer.setEnabled'),
+        regenerateToken: useChannelAsInvoke('mcpServer.regenerateToken'),
+        setTokenLifetime: useChannelAsInvoke('mcpServer.setTokenLifetime'),
+        respondApproval: useChannelAsInvoke('mcpServer.respondApproval'),
+        startAutoApprove: useChannelAsInvoke('mcpServer.startAutoApprove'),
+        stopAutoApprove: useChannelAsInvoke('mcpServer.stopAutoApprove'),
+        on: {
+          statusChanged: useChannelAsEvent('mcpServer.on.statusChanged'),
+          approvalRequested: useChannelAsEvent('mcpServer.on.approvalRequested'),
+          approvalSettled: useChannelAsEvent('mcpServer.on.approvalSettled'),
+          autoApproved: useChannelAsEvent('mcpServer.on.autoApproved'),
+        },
+      },
       todo: {
         list: useChannelAsInvoke('todo.list'),
         get: useChannelAsInvoke('todo.get'),
@@ -68,6 +90,9 @@ export const electronMainApi = createElectronApi<ElectronMainApi>(
         update: useChannelAsInvoke('todo.update'),
         setCompleted: useChannelAsInvoke('todo.setCompleted'),
         remove: useChannelAsInvoke('todo.remove'),
+        on: {
+          changed: useChannelAsEvent('todo.on.changed'),
+        },
       },
       storageDemo: {
         objects: {
